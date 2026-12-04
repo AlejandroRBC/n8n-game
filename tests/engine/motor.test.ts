@@ -88,11 +88,33 @@ describe('errors', () => {
     ]);
   });
 
-  it('usa failureMessage y un mensaje específico para el orden sin cartas', () => {
+  it('agrupa el orden no comprobable en el error de la carta que falta, tras su failureMessage', () => {
     const r = validateSolution(desafio, { s0: 't1', s1: 'a', s2: 'no-existe' }, cartas);
+    expect(r.requirements.find((x) => x.requirementId === 'ro')?.blockedBy).toEqual(['rb']);
     const mensajes = buildErrors(r, cartas);
-    expect(mensajes.find((e) => e.requirementId === 'rb')?.message).toBe('fb');
-    expect(mensajes.find((e) => e.requirementId === 'ro')?.message).toContain('a antes que b');
+    const deB = mensajes.find((e) => e.requirementId === 'rb');
+    expect(deB?.message.startsWith('fb ')).toBe(true);
+    expect(deB?.message).toContain('«a antes que b»');
+    expect(deB?.groupedRequirementIds).toEqual(['ro']);
+    expect(mensajes.some((e) => e.requirementId === 'ro')).toBe(false);
     expect(mensajes.find((e) => e.kind === 'unknown-card')?.cardId).toBe('no-existe');
+  });
+
+  it('sin requisito de carta que lo bloquee, el orden no comprobable conserva su mensaje', () => {
+    const soloOrden = {
+      ...desafio,
+      evaluation: {
+        requirements: desafio.evaluation.requirements.filter((x) => x.id !== 'rb'),
+      },
+    };
+    const r = validateSolution(soloOrden, { s0: 't1', s1: 'a' }, cartas);
+    expect(r.requirements.find((x) => x.requirementId === 'ro')?.blockedBy).toBeUndefined();
+    const orden = buildErrors(r, cartas).find((e) => e.requirementId === 'ro');
+    expect(orden?.message).toContain('No se pudo comprobar el orden («a antes que b»)');
+  });
+
+  it('una carta incompatible que no sustituye a nada conserva su error', () => {
+    const r = validateSolution(desafio, { s0: 't1', s1: 'a', s2: 't2', s3: 'b' }, cartas);
+    expect(buildErrors(r, cartas).map((e) => e.kind)).toEqual(['incompatible-card']);
   });
 });

@@ -28,7 +28,18 @@ export interface OrderRequirement extends RequirementBase {
   afterCardIds: string[];
 }
 
-export type Requirement = ContentRequirement | OrderRequirement;
+/**
+ * Condición requerida (`condicion_requerida`): alguna carta de `acceptedCardIds` está
+ * colocada en un espacio que tiene un espacio anterior en el flujo (una condición evalúa
+ * datos que ya existen, así que no puede iniciar el workflow). Las alternativas válidas
+ * se declaran en `acceptedCardIds`.
+ */
+export interface ConditionRequirement extends RequirementBase {
+  kind: 'condition';
+  acceptedCardIds: string[];
+}
+
+export type Requirement = ContentRequirement | OrderRequirement | ConditionRequirement;
 
 export interface EvaluationRules {
   requirements: Requirement[];

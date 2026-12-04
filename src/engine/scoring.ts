@@ -1,6 +1,6 @@
-import type { Difficulty, Requirement } from '../types/challenge.ts';
+import type { Difficulty } from '../types/challenge.ts';
 import type { EvaluationResult, RequirementResult } from './evaluationTypes.ts';
-import { scoringConfig, type ScoringConfig } from './scoring.config.ts';
+import { scoringConfig, type PrecisionBlock, type ScoringConfig } from './scoring.config.ts';
 
 export interface ScoreBreakdown {
   trigger: number;
@@ -45,15 +45,19 @@ export function timeFactor(
   return (finMs - elapsedMs) / (finMs - targetMs);
 }
 
-/** Reparte `weight` a partes iguales entre los requisitos de un tipo; sin requisitos, vale entero. */
+/**
+ * Reparte el peso de un bloque a partes iguales entre los requisitos asignados a él
+ * (`config.requirementBlock`) y suma los cumplidos. Sin requisitos, el bloque vale entero.
+ */
 function shareOfMet(
   results: readonly RequirementResult[],
-  kind: Requirement['kind'],
-  weight: number,
+  block: PrecisionBlock,
+  config: ScoringConfig,
 ): number {
-  const delTipo = results.filter((result) => result.kind === kind);
-  if (delTipo.length === 0) return weight;
-  return (weight * delTipo.filter((result) => result.met).length) / delTipo.length;
+  const weight = config.weights[block];
+  const delBloque = results.filter((result) => config.requirementBlock[result.kind] === block);
+  if (delBloque.length === 0) return weight;
+  return (weight * delBloque.filter((result) => result.met).length) / delBloque.length;
 }
 
 /**
@@ -88,10 +92,10 @@ export function calculateScore(
 ): ScoreResult {
   const { weights } = config;
   const penalizadas = evaluation.unnecessaryCards.length + evaluation.rejectedPlacements.length;
-  const trigger = shareOfMet(evaluation.requirements, 'trigger', weights.trigger);
-  const accionesSinPenalizar = shareOfMet(evaluation.requirements, 'action', weights.actions);
+  const trigger = shareOfMet(evaluation.requirements, 'trigger', config);
+  const accionesSinPenalizar = shareOfMet(evaluation.requirements, 'actions', config);
   const actions = Math.max(0, accionesSinPenalizar - penalizadas * config.unnecessaryCardPenalty);
-  const order = shareOfMet(evaluation.requirements, 'order', weights.order);
+  const order = shareOfMet(evaluation.requirements, 'order', config);
 
   const maximoPrecision = minimumCorrectScore(config);
   const puntosPrecision = trigger + actions + order;

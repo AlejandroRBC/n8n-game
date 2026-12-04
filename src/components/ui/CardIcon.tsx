@@ -2,8 +2,11 @@ import {
   CircleHelp,
   ClipboardList,
   Database,
+  Funnel,
   Globe,
+  ListChecks,
   MailOpen,
+  SearchCheck,
   Send,
   type LucideIcon,
 } from 'lucide-react';
@@ -17,8 +20,11 @@ import { createElement } from 'react';
 const ICONOS: Readonly<Record<string, LucideIcon>> = {
   ClipboardList,
   Database,
+  Funnel,
   Globe,
+  ListChecks,
   MailOpen,
+  SearchCheck,
   Send,
 };
 

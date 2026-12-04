@@ -72,9 +72,8 @@ describe.each(faciles.map((c) => [c.id, c] as const))('desafío fácil %s', (_id
     const { solucion, cardId } = escenario.conAccionInnecesaria(challenge);
     const { evaluation, score, errores } = evaluar(challenge, solucion);
     expect(evaluation.unnecessaryCards.map((u) => u.cardId)).toEqual([cardId]);
-    expect(errores.filter((e) => e.kind === 'unnecessary-card').map((e) => e.cardId)).toEqual([
-      cardId,
-    ]);
+    // Ocupa el lugar de la última acción requerida: un único error de sustitución.
+    expect(errores.filter((e) => e.cardId === cardId).map((e) => e.kind)).toEqual(['substitution']);
     expect(evaluation.isCorrect).toBe(false);
     expect(score.total).toBeLessThan(correcto.score.total);
   });
@@ -84,7 +83,12 @@ describe.each(faciles.map((c) => [c.id, c] as const))('desafío fácil %s', (_id
     expect(score.total).toBe(0);
     expect(score.precision).toBe(0);
     expect(evaluation.requirements.every((r) => !r.met)).toBe(true);
-    expect(errores).toHaveLength(challenge.evaluation.requirements.length);
+    // Cada requisito se explica una vez: con su propio error o agrupado en el de una carta.
+    const explicados = errores.flatMap((e) => [
+      ...(e.requirementId === undefined ? [] : [e.requirementId]),
+      ...(e.groupedRequirementIds ?? []),
+    ]);
+    expect(explicados.sort()).toEqual(challenge.evaluation.requirements.map((r) => r.id).sort());
   });
 
   it('carta repetida: el motor rechaza el segundo uso y lo explica', () => {
@@ -121,7 +125,8 @@ describe.each(faciles.map((c) => [c.id, c] as const))('desafío fácil %s', (_id
       cardId,
       reason: 'incompatible-category',
     });
-    expect(errores.some((e) => e.kind === 'incompatible-card' && e.slotId === slotId)).toBe(true);
+    // El trigger ocupa el lugar de una acción requerida: se explica como sustitución.
+    expect(errores.filter((e) => e.slotId === slotId).map((e) => e.kind)).toEqual(['substitution']);
     expect(score.total).toBeLessThan(correcto.score.total);
   });
 

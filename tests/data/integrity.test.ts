@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cards, cardsById } from '../../src/data/cards/index.ts';
 import { challenges } from '../../src/data/challenges/index.ts';
 import { n8nEquivalencesById } from '../../src/data/n8n-equivalences.ts';
+import { validateSolution } from '../../src/engine/validateSolution.ts';
 import type { Challenge, Requirement } from '../../src/types/challenge.ts';
 
 /** Ids de carta que aparecen en los requisitos de un desafío. */
@@ -31,6 +32,13 @@ describe('catálogo de cartas', () => {
       expect(n8nEquivalencesById.has(card.n8nEquivalence)).toBe(true);
     },
   );
+});
+
+describe('catálogo de desafíos', () => {
+  it('hay al menos un desafío fácil y uno intermedio', () => {
+    expect(challenges.some((c) => c.difficulty === 'easy')).toBe(true);
+    expect(challenges.some((c) => c.difficulty === 'medium')).toBe(true);
+  });
 });
 
 describe.each(challenges.map((challenge) => [challenge.id, challenge] as const))(
@@ -69,6 +77,16 @@ describe.each(challenges.map((challenge) => [challenge.id, challenge] as const))
       const aceptadas = new Set(challenge.evaluation.requirements.flatMap(cardIdsOfRequirement));
       for (const id of challenge.distractorCardIds) {
         expect(aceptadas.has(id), `distractor ${id}`).toBe(false);
+      }
+    });
+
+    it('ningún distractor cumple un requisito al colocarlo en el tablero', () => {
+      // Cada distractor, solo o junto a los demás, en cada espacio donde cabe.
+      for (const slot of challenge.slots) {
+        for (const distractor of challenge.distractorCardIds) {
+          const r = validateSolution(challenge, { [slot.id]: distractor }, cardsById);
+          expect(r.requirements.filter((x) => x.met).map((x) => x.requirementId)).toEqual([]);
+        }
       }
     });
 

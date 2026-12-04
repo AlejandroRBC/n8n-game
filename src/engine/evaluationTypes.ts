@@ -19,9 +19,10 @@ export interface PlacedCard {
 
 /**
  * Por qué no se cumplió un requisito:
- * - `missing-card`: ninguna carta aceptada está colocada (requisito de contenido).
+ * - `missing-card`: ninguna carta aceptada está colocada (requisito de contenido o condición).
  * - `missing-order-cards`: falta alguna de las cartas cuyo orden se evalúa.
- * - `wrong-order`: las cartas están, pero no en el orden del grafo de conexiones.
+ * - `wrong-order`: las cartas están, pero no en el orden del grafo de conexiones; en una
+ *   condición, la carta aceptada solo aparece en espacios sin espacio anterior.
  */
 export type FailureReason = 'missing-card' | 'missing-order-cards' | 'wrong-order';
 
@@ -37,12 +38,19 @@ export interface RequirementResult {
   /**
    * Espacios relacionados con el requisito, en el orden del tablero:
    * - Cumplido: espacios del jugador con las cartas que lo cumplen.
-   * - Contenido no cumplido: espacios donde la solución de referencia pone una carta aceptada.
+   * - Contenido o condición sin carta: espacios donde la referencia pone una carta aceptada.
+   * - Condición en orden incorrecto: espacios del jugador con la carta aceptada.
    * - Orden incorrecto: espacios del jugador con las cartas cuyo orden falla.
    * - Orden no comprobable: espacios de referencia de las cartas que faltan.
    * Solo informativo (para señalar el tablero): no interviene en la evaluación.
    */
   slotIds: string[];
+  /**
+   * Solo en órdenes no comprobables (`missing-order-cards`): ids de los requisitos de
+   * contenido o condición sin carta (`missing-card`) que piden alguna de las cartas ausentes.
+   * El orden depende de esas cartas, así que su error se agrupa en el de la carta que falta.
+   */
+  blockedBy?: string[];
 }
 
 /** Colocación que el motor no acepta y que, por tanto, no cuenta para ningún requisito. */

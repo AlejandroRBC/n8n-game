@@ -7,7 +7,7 @@ export interface ErroresDelTablero {
   porEspacio: ReadonlyMap<string, readonly ExplainedError[]>;
   /** Errores que el motor no asocia a ningún espacio. */
   generales: ExplainedError[];
-  /** Cartas colocadas que ningún requisito necesita (zona de sobrantes). */
+  /** Cartas colocadas que ningún requisito necesita, incluidas las sustituciones (zona de sobrantes). */
   sobrantes: ExplainedError[];
 }
 
@@ -31,7 +31,9 @@ export function agruparErrores(errores: readonly ExplainedError[]): ErroresDelTa
       porEspacio.set(slotId, [...(porEspacio.get(slotId) ?? []), error]);
     }
   }
-  const sobrantes = errores.filter((error) => error.kind === 'unnecessary-card');
+  const sobrantes = errores.filter(
+    (error) => error.kind === 'unnecessary-card' || error.kind === 'substitution',
+  );
   return { porEspacio, generales, sobrantes };
 }
 

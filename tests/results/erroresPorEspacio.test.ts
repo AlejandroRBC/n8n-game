@@ -38,20 +38,31 @@ describe('agruparErrores', () => {
     expect(grupos.porEspacio.get('slot-trigger')?.[0]?.message).toContain('formulario recibido');
   });
 
-  it('una carta innecesaria va a sobrantes y marca su espacio', () => {
+  it('una carta que sustituye a una necesaria va a sobrantes y marca su espacio', () => {
     const { grupos } = agrupar({
       ...desafio.referenceSolution,
       'slot-email': 'action-query-api',
     });
-    expect(grupos.sobrantes.map((e) => e.cardId)).toEqual(['action-query-api']);
-    // Falta el correo, el orden no se puede comprobar y sobra la API: todo apunta al paso 3.
-    const enEspacio = grupos.porEspacio.get('slot-email')?.map((e) => e.requirementId ?? e.kind);
-    expect(enEspacio).toEqual([
-      'req-send-email',
-      'req-order-save-before-email',
-      'unnecessary-card',
+    expect(grupos.sobrantes.map((e) => [e.kind, e.cardId])).toEqual([
+      ['substitution', 'action-query-api'],
     ]);
+    // La API ocupa el lugar del correo: una sustitución que agrupa el orden no comprobable.
+    const enEspacio = grupos.porEspacio.get('slot-email');
+    expect(enEspacio?.map((e) => e.requirementId)).toEqual(['req-send-email']);
+    expect(enEspacio?.[0]?.groupedRequirementIds).toEqual(['req-order-save-before-email']);
     expect(grupos.generales).toEqual([]);
+  });
+
+  it('una carta innecesaria que no sustituye a nada va a sobrantes con su propio error', () => {
+    const { grupos } = agrupar({
+      'slot-trigger': 'trigger-form-received',
+      'slot-save': 'action-query-api',
+      'slot-email': 'action-save-info',
+    });
+    expect(grupos.sobrantes.map((e) => [e.kind, e.cardId])).toEqual([
+      ['unnecessary-card', 'action-query-api'],
+    ]);
+    expect(grupos.porEspacio.get('slot-save')?.map((e) => e.kind)).toEqual(['unnecessary-card']);
   });
 
   it('un orden invertido marca los dos espacios del jugador implicados', () => {

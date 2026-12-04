@@ -1,4 +1,4 @@
-import type { Difficulty } from '../types/challenge.ts';
+import type { Difficulty, Requirement } from '../types/challenge.ts';
 
 export interface ScoringWeights {
   trigger: number;
@@ -7,8 +7,16 @@ export interface ScoringWeights {
   speed: number;
 }
 
+/** Bloques de precisión: cada uno reparte su peso entre los requisitos que tiene asignados. */
+export type PrecisionBlock = Exclude<keyof ScoringWeights, 'speed'>;
+
 export interface ScoringConfig {
   weights: ScoringWeights;
+  /**
+   * Bloque al que suma cada tipo de requisito. El peso del bloque se reparte a partes
+   * iguales entre todos sus requisitos, sean del tipo que sean.
+   */
+  requirementBlock: Record<Requirement['kind'], PrecisionBlock>;
   /** Puntos que se restan de "acciones" por cada carta innecesaria o colocación rechazada. */
   unnecessaryCardPenalty: number;
   /** Tiempo objetivo por dificultad, en ms. Hasta este tiempo la rapidez vale completa. */
@@ -25,6 +33,9 @@ export interface ScoringConfig {
 export const scoringConfig: ScoringConfig = {
   // TODO(decisión pendiente): distribución definitiva de los puntos (documento, sección 15, punto 4).
   weights: { trigger: 20, actions: 40, order: 20, speed: 20 },
+  // TODO(decisión pendiente): las condiciones comparten "orden y lógica" con los requisitos de
+  // orden, a partes iguales (propuesta del desafío solicitud-certificado; sección 15, punto 4).
+  requirementBlock: { trigger: 'trigger', action: 'actions', order: 'order', condition: 'order' },
   // TODO(decisión pendiente): penalización provisional, parte de la distribución de puntos (sección 15, punto 4).
   unnecessaryCardPenalty: 10,
   // Tiempos propuestos en la sección 7.2, a validar con pruebas de uso.

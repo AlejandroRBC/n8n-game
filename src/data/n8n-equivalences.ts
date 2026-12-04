@@ -35,6 +35,29 @@ export const n8nEquivalences: N8nEquivalence[] = [
     whatItDoes: 'Hace una petición a cualquier API web y devuelve su respuesta como datos.',
     whyUsed: 'Conecta el workflow con servicios externos que no tienen un nodo propio.',
   },
+  {
+    id: 'n8n-if-verify',
+    nodeName: 'If',
+    whatItDoes:
+      'Compara campos de los datos con valores esperados y envía cada elemento por la salida "true" o "false".',
+    whyUsed:
+      'Evita que el workflow siga con datos incorrectos: solo continúa lo que pasa la verificación.',
+  },
+  {
+    id: 'n8n-if-complete',
+    nodeName: 'If (con la regla "is not empty")',
+    whatItDoes:
+      'Revisa que los campos obligatorios no estén vacíos y separa las solicitudes completas de las incompletas.',
+    whyUsed: 'Impide guardar registros a medias, que después obligan a pedir los datos otra vez.',
+  },
+  {
+    id: 'n8n-filter',
+    nodeName: 'Filter',
+    whatItDoes:
+      'Recorre una lista de elementos y conserva solo los que cumplen las condiciones; el resto se descarta.',
+    whyUsed:
+      'Sirve para quedarse con una parte de muchos registros, no para decidir qué hacer con una sola solicitud.',
+  },
 ];
 
 export const n8nEquivalencesById: ReadonlyMap<string, N8nEquivalence> = new Map(

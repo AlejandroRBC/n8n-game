@@ -101,9 +101,14 @@ describe('slotIds de los requisitos', () => {
   });
 
   it('los errores de carta conservan su slotId y no traen slotIds', () => {
-    const { errores } = evaluarRegistro({ ...REFERENCIA, 'slot-email': 'action-query-api' });
+    // La API no ocupa el espacio de la carta que falta (el correo), así que no es una sustitución.
+    const { errores } = evaluarRegistro({
+      'slot-trigger': 'trigger-form-received',
+      'slot-save': 'action-query-api',
+      'slot-email': 'action-save-info',
+    });
     const innecesaria = errores.find((e) => e.kind === 'unnecessary-card');
-    expect(innecesaria?.slotId).toBe('slot-email');
+    expect(innecesaria?.slotId).toBe('slot-save');
     expect(innecesaria?.slotIds).toBeUndefined();
   });
 });

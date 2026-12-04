@@ -2,10 +2,12 @@ import type { Placements, Slot } from '../types/board.ts';
 import type { Card } from '../types/card.ts';
 import type {
   Challenge,
+  ConditionRequirement,
   ContentRequirement,
   OrderRequirement,
   Requirement,
 } from '../types/challenge.ts';
+import { marcarDependencias } from './cascada.ts';
 import { isCategoryCompatible } from './compatibility.ts';
 import { findDuplicatedPlacements, findUnnecessaryCards } from './errors.ts';
 import type {
@@ -92,6 +94,42 @@ function evaluateOrder(
   return ordenado ? null : 'wrong-order';
 }
 
+/** Si algún otro espacio del flujo lleva hasta `slotId` (es decir, no inicia el workflow). */
+function tieneEspacioAnterior(slotId: string, reachability: Reachability): boolean {
+  return [...reachability].some(([origen, alcance]) => origen !== slotId && alcance.has(slotId));
+}
+
+/**
+ * Condición requerida: alguna carta aceptada está colocada en un espacio con un espacio
+ * anterior en el flujo. Si solo aparece al inicio del flujo, el orden es incorrecto.
+ */
+function evaluateCondition(
+  requirement: ConditionRequirement,
+  placements: Placements,
+  reachability: Reachability,
+): FailureReason | null {
+  const espacios = slotsHolding(placements, requirement.acceptedCardIds);
+  if (espacios.length === 0) return 'missing-card';
+  return espacios.some((slotId) => tieneEspacioAnterior(slotId, reachability))
+    ? null
+    : 'wrong-order';
+}
+
+function evaluarSegunTipo(
+  requirement: Requirement,
+  placements: Placements,
+  reachability: Reachability,
+): FailureReason | null {
+  switch (requirement.kind) {
+    case 'order':
+      return evaluateOrder(requirement, placements, reachability);
+    case 'condition':
+      return evaluateCondition(requirement, placements, reachability);
+    default:
+      return evaluateContent(requirement, placements);
+  }
+}
+
 /**
  * Espacios donde la solución de referencia pone alguna de `cardIds`, en el orden del tablero.
  * Solo sirve para señalar dónde se esperaba una carta: la evaluación nunca usa la referencia.
@@ -110,7 +148,7 @@ function espaciosDelRequisito(
   failureReason: FailureReason | null,
 ): string[] {
   if (requirement.kind !== 'order') {
-    return failureReason === null
+    return failureReason !== 'missing-card'
       ? slotsHolding(placements, requirement.acceptedCardIds)
       : espaciosDeReferencia(challenge, requirement.acceptedCardIds);
   }
@@ -130,10 +168,7 @@ function evaluateRequirement(
   placements: Placements,
   reachability: Reachability,
 ): RequirementResult {
-  const failureReason =
-    requirement.kind === 'order'
-      ? evaluateOrder(requirement, placements, reachability)
-      : evaluateContent(requirement, placements);
+  const failureReason = evaluarSegunTipo(requirement, placements, reachability);
   const base = {
     requirementId: requirement.id,
     kind: requirement.kind,
@@ -156,8 +191,12 @@ export function validateSolution(
 ): EvaluationResult {
   const { accepted, rejected } = sanitizePlacements(challenge, solution, cardsById);
   const reachability = buildReachability(challenge.slots);
-  const requirements = challenge.evaluation.requirements.map((requirement) =>
-    evaluateRequirement(challenge, requirement, accepted, reachability),
+  const requirements = marcarDependencias(
+    challenge,
+    challenge.evaluation.requirements.map((requirement) =>
+      evaluateRequirement(challenge, requirement, accepted, reachability),
+    ),
+    accepted,
   );
   const unnecessaryCards = findUnnecessaryCards(challenge, accepted, cardsById);
   const isCorrect =

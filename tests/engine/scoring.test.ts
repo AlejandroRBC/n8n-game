@@ -106,6 +106,35 @@ describe('reparto de puntos', () => {
     expect(r.breakdown.speed).toBe(20 * (50 / 80));
   });
 
+  it('condiciones y orden comparten "orden y lógica" a partes iguales', () => {
+    expect(scoringConfig.requirementBlock.condition).toBe('order');
+    const kinds: Kind[] = ['trigger', 'condition', 'order', 'order', 'order'];
+    // Cuatro requisitos en el bloque: 5 puntos cada uno.
+    const sinCondicion = calculateScore(
+      evaluacion([true, false, true, true, true], kinds),
+      0,
+      'medium',
+    );
+    expect(sinCondicion.breakdown.order).toBe(15);
+    const soloCondicion = calculateScore(
+      evaluacion([true, true, false, false, false], kinds),
+      0,
+      'medium',
+    );
+    expect(soloCondicion.breakdown.order).toBe(5);
+    // Una condición no suma ni a trigger ni a acciones.
+    expect(soloCondicion.breakdown.actions).toBe(scoringConfig.weights.actions);
+  });
+
+  it('el reparto por bloque es configurable', () => {
+    const config = conCambios({
+      requirementBlock: { ...scoringConfig.requirementBlock, condition: 'actions' },
+    });
+    const kinds: Kind[] = ['action', 'condition', 'order'];
+    const r = calculateScore(evaluacion([true, false, true], kinds), 0, 'medium', config);
+    expect(r.breakdown).toMatchObject({ actions: 20, order: 20 });
+  });
+
   it('resta 10 por carta innecesaria sin bajar de 0', () => {
     const kinds: Kind[] = ['action', 'action'];
     expect(calculateScore(evaluacion([true, false], kinds, 1), 0, 'easy').breakdown.actions).toBe(
