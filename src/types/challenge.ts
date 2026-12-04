@@ -1,4 +1,4 @@
-import type { Slot } from './board.ts';
+import type { EtiquetaRama, Slot } from './board.ts';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -39,7 +39,37 @@ export interface ConditionRequirement extends RequirementBase {
   acceptedCardIds: string[];
 }
 
-export type Requirement = ContentRequirement | OrderRequirement | ConditionRequirement;
+/** Campos comunes de los requisitos que dependen de una rama de una condición. */
+interface BranchFields {
+  /** Condiciones aceptadas en el espacio que abre la rama. Sin una de ellas, no hay ramas. */
+  conditionCardIds: string[];
+  /** Salida de la condición por la que empieza la rama. */
+  branch: EtiquetaRama;
+  acceptedCardIds: string[];
+}
+
+/**
+ * Rama: alguna carta aceptada está en un espacio alcanzable por la salida `branch` de un
+ * espacio de condición que contiene una de `conditionCardIds`.
+ */
+export interface BranchRequirement extends RequirementBase, BranchFields {
+  kind: 'rama';
+}
+
+/**
+ * Resultado (`resultado_requerido`): como la rama, y además la carta está al final de la
+ * rama (su espacio no tiene ningún espacio posterior).
+ */
+export interface ResultRequirement extends RequirementBase, BranchFields {
+  kind: 'resultado';
+}
+
+export type Requirement =
+  | ContentRequirement
+  | OrderRequirement
+  | ConditionRequirement
+  | BranchRequirement
+  | ResultRequirement;
 
 export interface EvaluationRules {
   requirements: Requirement[];

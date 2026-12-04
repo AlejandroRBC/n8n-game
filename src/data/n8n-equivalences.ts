@@ -58,6 +58,29 @@ export const n8nEquivalences: N8nEquivalence[] = [
     whyUsed:
       'Sirve para quedarse con una parte de muchos registros, no para decidir qué hacer con una sola solicitud.',
   },
+  {
+    id: 'n8n-fin-registro',
+    nodeName: 'Fin de la rama (No Operation, do nothing)',
+    whatItDoes:
+      'No transforma los datos: marca en el lienzo dónde termina un camino, cuando el registro ya se guardó.',
+    whyUsed: 'En un workflow con ramas, deja claro qué resultado produce cada camino al terminar.',
+  },
+  {
+    id: 'n8n-fin-correo',
+    nodeName: 'Salida del nodo Send Email',
+    whatItDoes:
+      'Cuando el envío termina, el nodo entrega los datos del mensaje enviado (destinatario, identificador).',
+    whyUsed:
+      'Confirma que la comunicación ocurrió y permite dejar constancia del envío o seguir con otro paso.',
+  },
+  {
+    id: 'n8n-fin-rechazo',
+    nodeName: 'Salida "false" del nodo If',
+    whatItDoes:
+      'Los elementos que no cumplen la condición salen por la salida "false" y siguen su propio camino.',
+    whyUsed:
+      'Permite tratar los casos rechazados aparte, sin mezclarlos con los aprobados ni guardarlos por error.',
+  },
 ];
 
 export const n8nEquivalencesById: ReadonlyMap<string, N8nEquivalence> = new Map(

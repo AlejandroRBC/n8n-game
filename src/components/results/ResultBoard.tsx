@@ -1,8 +1,9 @@
-import { ArrowRight } from 'lucide-react';
 import { Fragment } from 'react';
 import { cardsById } from '../../data/cards/index.ts';
-import type { Placements, Slot } from '../../types/board.ts';
+import type { Placements } from '../../types/board.ts';
 import type { Challenge } from '../../types/challenge.ts';
+import Conector from '../board/Conector.tsx';
+import { conexionesDe } from '../board/conexiones.ts';
 import { nombreDelEspacio } from './erroresPorEspacio.ts';
 import ResultSlot, { type EstadoEspacio } from './ResultSlot.tsx';
 
@@ -13,18 +14,9 @@ interface Props {
   estadoDe: (slotId: string) => EstadoEspacio;
 }
 
-function conectaALaDerecha(espacio: Slot, espacios: readonly Slot[]): boolean {
-  return espacios.some(
-    (otro) =>
-      espacio.connectsTo.includes(otro.id) &&
-      otro.position.row === espacio.position.row &&
-      otro.position.col === espacio.position.col + 1,
-  );
-}
-
 /**
  * Tablero de solo lectura, con la misma rejilla que el de juego (columnas impares:
- * espacios; pares: flechas). Solo dibuja conexiones lineales hasta el paso 8.
+ * espacios; pares: flechas, con "Sí" / "No" en las salidas de una condición).
  */
 function ResultBoard({ titulo, desafio, colocaciones, estadoDe }: Props) {
   return (
@@ -46,13 +38,9 @@ function ResultBoard({ titulo, desafio, colocaciones, estadoDe }: Props) {
                     estado={estadoDe(espacio.id)}
                   />
                 </div>
-                {conectaALaDerecha(espacio, desafio.slots) && (
-                  <ArrowRight
-                    className="size-6 text-slate-400"
-                    style={{ gridRow: fila, gridColumn: columna + 1 }}
-                    aria-hidden
-                  />
-                )}
+                {conexionesDe(espacio, desafio.slots).map((conexion) => (
+                  <Conector key={conexion.destinoId} conexion={conexion} tamanoIcono="size-6" />
+                ))}
               </Fragment>
             );
           })}

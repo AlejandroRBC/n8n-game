@@ -7,11 +7,20 @@ import type {
   RejectedPlacement,
   RequirementResult,
 } from './evaluationTypes.ts';
-import { conOrdenes, ordenesAgrupados } from './cascada.ts';
+import {
+  cartasDeLasQueDepende,
+  conOrdenes,
+  findSubstitutions,
+  ordenesAgrupados,
+  type Sustitucion,
+} from './cascada.ts';
+
+export { findSubstitutions };
 
 export type ExplainedErrorKind =
   | 'requirement'
   | 'substitution'
+  | 'swap'
   | 'unnecessary-card'
   | 'duplicated-card'
   | 'incompatible-card'
@@ -35,6 +44,8 @@ export interface ExplainedError {
 const MENSAJES = {
   ordenSinCartas: (descripcion: string) =>
     `No se pudo comprobar el orden («${descripcion}») porque falta colocar alguna de sus cartas.`,
+  ramaSinCartas: (descripcion: string) =>
+    `No se pudo comprobar «${descripcion.replace(/\.$/, '')}» porque falta colocar alguna de sus cartas.`,
   innecesaria: (nombre: string) =>
     `Incorporaste «${nombre}», que no es necesaria para cumplir el objetivo.`,
   repetida: (nombre: string) =>
@@ -42,17 +53,19 @@ const MENSAJES = {
   incompatible: (nombre: string) =>
     `«${nombre}» no corresponde a ese espacio: cada espacio acepta solo cartas de su categoría.`,
   desconocida: (cardId: string) => `La carta «${cardId}» no existe en el catálogo.`,
+  cruzados: (nombre: string, espacio: string) =>
+    ` Están cruzados: ${nombre} debe ir en ${espacio} y viceversa.`,
   sustitucion: (nombre: string, incompatible: boolean, motivo: string) =>
     `Pusiste «${nombre}» donde iba una carta necesaria${
       incompatible ? ', y además no es de la categoría de ese espacio' : ''
     }. ${motivo}`,
 } as const;
 
-/** Ids de carta que menciona un requisito (contenido u orden). */
+/** Ids de carta que menciona un requisito, incluidas las cartas de las que depende. */
 export function requirementCardIds(requirement: Requirement): string[] {
-  return requirement.kind === 'order'
-    ? [...requirement.beforeCardIds, ...requirement.afterCardIds]
-    : requirement.acceptedCardIds;
+  if (requirement.kind === 'order')
+    return [...requirement.beforeCardIds, ...requirement.afterCardIds];
+  return cartasDeLasQueDepende(requirement)?.flat() ?? requirement.acceptedCardIds;
 }
 
 /**
@@ -92,8 +105,12 @@ export function findUnnecessaryCards(
   });
 }
 
-function agrupacion(ordenes: readonly RequirementResult[]): Partial<ExplainedError> {
-  return ordenes.length === 0 ? {} : { groupedRequirementIds: ordenes.map((o) => o.requirementId) };
+function agrupacion(
+  ordenes: readonly RequirementResult[],
+  otros: readonly string[] = [],
+): Partial<ExplainedError> {
+  const ids = [...otros, ...ordenes.map((o) => o.requirementId)];
+  return ids.length === 0 ? {} : { groupedRequirementIds: ids };
 }
 
 function requirementError(
@@ -103,7 +120,9 @@ function requirementError(
   if (result.met) return [];
   const message =
     result.failureReason === 'missing-order-cards'
-      ? MENSAJES.ordenSinCartas(result.description)
+      ? (result.kind === 'order' ? MENSAJES.ordenSinCartas : MENSAJES.ramaSinCartas)(
+          result.description,
+        )
       : conOrdenes(result.failureMessage ?? result.description, ordenes);
   return [
     {
@@ -131,50 +150,6 @@ function rejectedError(
   return { kind: 'incompatible-card', message: MENSAJES.incompatible(card.name), slotId, cardId };
 }
 
-/** Carta sobrante candidata a sustitución: innecesaria o de categoría incompatible. */
-interface Sobrante extends PlacedCard {
-  incompatible: boolean;
-}
-
-/** Una sustitución une un requisito sin carta con la carta sobrante que ocupa su espacio. */
-interface Sustitucion {
-  requisito: RequirementResult;
-  sobrante: Sobrante;
-}
-
-function sobrantesDe(evaluation: EvaluationResult): Sobrante[] {
-  return [
-    ...evaluation.unnecessaryCards.map((p) => ({ ...p, incompatible: false })),
-    ...evaluation.rejectedPlacements
-      .filter((r) => r.reason === 'incompatible-category')
-      .map(({ slotId, cardId }) => ({ slotId, cardId, incompatible: true })),
-  ];
-}
-
-/**
- * Regla de sustitución: si una carta sobrante ocupa el espacio de una carta requerida que
- * falta, el jugador cometió un solo error (puso una carta en lugar de otra), así que se
- * explica con un único error de sustitución en vez de dos (requisito + carta sobrante).
- *
- * - Requisito: de contenido o condición, no cumplido por `missing-card`. Su espacio es el
- *   de la referencia (`RequirementResult.slotIds`).
- * - Carta sobrante: innecesaria o rechazada por categoría incompatible. Las repetidas y las
- *   inexistentes conservan su propio error.
- * - Cada requisito y cada carta participan en una sola sustitución, en el orden de los requisitos.
- * - Solo agrupa mensajes: la evaluación y la puntuación (penalización incluida) no cambian.
- */
-export function findSubstitutions(evaluation: EvaluationResult): Sustitucion[] {
-  const libres = sobrantesDe(evaluation);
-  const sustituciones: Sustitucion[] = [];
-  for (const requisito of evaluation.requirements) {
-    if (requisito.kind === 'order' || requisito.failureReason !== 'missing-card') continue;
-    const indice = libres.findIndex((s) => requisito.slotIds.includes(s.slotId));
-    const [sobrante] = indice === -1 ? [] : libres.splice(indice, 1);
-    if (sobrante !== undefined) sustituciones.push({ requisito, sobrante });
-  }
-  return sustituciones;
-}
-
 function substitutionError(
   { requisito, sobrante }: Sustitucion,
   ordenes: readonly RequirementResult[],
@@ -187,10 +162,51 @@ function substitutionError(
     message: MENSAJES.sustitucion(nombre, sobrante.incompatible, motivo),
     requirementId: requisito.requirementId,
     slotIds: requisito.slotIds,
-    ...agrupacion(ordenes),
+    ...agrupacion(ordenes, sobrante.requirementId === undefined ? [] : [sobrante.requirementId]),
     slotId: sobrante.slotId,
     cardId: sobrante.cardId,
   };
+}
+
+/**
+ * Regla de intercambio: dos resultados cruzados (`RequirementResult.crossedWith`) se explican
+ * con un único error, en el lugar del primero de la lista: su `failureMessage` más la frase
+ * de cruce. El segundo queda agrupado en él. La puntuación no cambia.
+ */
+function swapError(
+  primero: RequirementResult,
+  ordenes: readonly RequirementResult[],
+  evaluation: EvaluationResult,
+  cardsById: ReadonlyMap<string, Card>,
+): ExplainedError[] {
+  const cruce = primero.crossedWith;
+  if (cruce === undefined) return [];
+  const segundo = evaluation.requirements.find((r) => r.requirementId === cruce.requirementId);
+  const cardId = evaluation.acceptedPlacements[primero.slotIds[0] ?? ''] ?? '';
+  const nombre = cardsById.get(cardId)?.name ?? cardId;
+  const motivo = conOrdenes(primero.failureMessage ?? primero.description, ordenes);
+  return [
+    {
+      kind: 'swap',
+      message: motivo + MENSAJES.cruzados(nombre, cruce.slotLabel),
+      requirementId: primero.requirementId,
+      slotIds: [...primero.slotIds, ...(segundo?.slotIds ?? [])],
+      ...agrupacion(ordenes, [cruce.requirementId]),
+    },
+  ];
+}
+
+/** Requisitos que no generan error propio porque se explican dentro de otro. */
+function absorbidos(evaluation: EvaluationResult, sustituciones: readonly Sustitucion[]) {
+  const ids = new Set(sustituciones.flatMap((s) => s.sobrante.requirementId ?? []));
+  const orden = evaluation.requirements.map((r) => r.requirementId);
+  for (const r of evaluation.requirements) {
+    const pareja = r.crossedWith?.requirementId;
+    if (pareja !== undefined && orden.indexOf(pareja) < orden.indexOf(r.requirementId)) {
+      ids.add(r.requirementId);
+    }
+  }
+  return ids;
 }
 
 /** Convierte una evaluación en la lista de errores explicados que verá el jugador. */
@@ -198,18 +214,18 @@ export function buildErrors(
   evaluation: EvaluationResult,
   cardsById: ReadonlyMap<string, Card>,
 ): ExplainedError[] {
-  const sustituciones = new Map(
-    findSubstitutions(evaluation).map((s) => [s.requisito.requirementId, s]),
-  );
-  const espaciosAgrupados = new Set([...sustituciones.values()].map((s) => s.sobrante.slotId));
+  const lista = findSubstitutions(evaluation);
+  const sustituciones = new Map(lista.map((s) => [s.requisito.requirementId, s]));
+  const espaciosAgrupados = new Set(lista.map((s) => s.sobrante.slotId));
+  const ocultos = absorbidos(evaluation, lista);
   const agrupados = ordenesAgrupados(evaluation);
   const deRequisitos = evaluation.requirements.flatMap((r) => {
-    if (r.blockedBy !== undefined) return [];
+    if (r.blockedBy !== undefined || ocultos.has(r.requirementId)) return [];
     const ordenes = agrupados.get(r.requirementId) ?? [];
     const sustitucion = sustituciones.get(r.requirementId);
-    return sustitucion === undefined
-      ? requirementError(r, ordenes)
-      : [substitutionError(sustitucion, ordenes, cardsById)];
+    if (sustitucion !== undefined) return [substitutionError(sustitucion, ordenes, cardsById)];
+    if (r.crossedWith !== undefined) return swapError(r, ordenes, evaluation, cardsById);
+    return requirementError(r, ordenes);
   });
   const innecesarias = evaluation.unnecessaryCards
     .filter(({ slotId }) => !espaciosAgrupados.has(slotId))

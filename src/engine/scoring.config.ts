@@ -35,7 +35,16 @@ export const scoringConfig: ScoringConfig = {
   weights: { trigger: 20, actions: 40, order: 20, speed: 20 },
   // TODO(decisión pendiente): las condiciones comparten "orden y lógica" con los requisitos de
   // orden, a partes iguales (propuesta del desafío solicitud-certificado; sección 15, punto 4).
-  requirementBlock: { trigger: 'trigger', action: 'actions', order: 'order', condition: 'order' },
+  // TODO(decisión pendiente): ramas y resultados también suman a "orden y lógica", a partes
+  // iguales (propuesta del desafío evaluacion-becas; sección 15, punto 4).
+  requirementBlock: {
+    trigger: 'trigger',
+    action: 'actions',
+    order: 'order',
+    condition: 'order',
+    rama: 'order',
+    resultado: 'order',
+  },
   // TODO(decisión pendiente): penalización provisional, parte de la distribución de puntos (sección 15, punto 4).
   unnecessaryCardPenalty: 10,
   // Tiempos propuestos en la sección 7.2, a validar con pruebas de uso.

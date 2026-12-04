@@ -38,14 +38,13 @@ describe('agruparErrores', () => {
     expect(grupos.porEspacio.get('slot-trigger')?.[0]?.message).toContain('formulario recibido');
   });
 
-  it('una carta que sustituye a una necesaria va a sobrantes y marca su espacio', () => {
+  it('una carta que sustituye a una necesaria NO va a sobrantes y marca su espacio', () => {
     const { grupos } = agrupar({
       ...desafio.referenceSolution,
       'slot-email': 'action-query-api',
     });
-    expect(grupos.sobrantes.map((e) => [e.kind, e.cardId])).toEqual([
-      ['substitution', 'action-query-api'],
-    ]);
+    expect(grupos.sobrantes).toEqual([]);
+    expect(grupos.porEspacio.get('slot-email')?.map((e) => e.kind)).toEqual(['substitution']);
     // La API ocupa el lugar del correo: una sustitución que agrupa el orden no comprobable.
     const enEspacio = grupos.porEspacio.get('slot-email');
     expect(enEspacio?.map((e) => e.requirementId)).toEqual(['req-send-email']);

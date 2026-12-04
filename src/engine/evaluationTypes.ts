@@ -20,11 +20,15 @@ export interface PlacedCard {
 /**
  * Por qué no se cumplió un requisito:
  * - `missing-card`: ninguna carta aceptada está colocada (requisito de contenido o condición).
- * - `missing-order-cards`: falta alguna de las cartas cuyo orden se evalúa.
+ * - `missing-order-cards`: falta alguna de las cartas de las que depende un requisito de
+ *   orden, rama o resultado (ver `cartasDeLasQueDepende` en `cascada.ts`).
+ * - `wrong-branch`: rama o resultado con todas sus cartas, pero la carta no está en la rama.
+ * - `not-at-branch-end`: resultado en su rama, pero con algún espacio posterior.
  * - `wrong-order`: las cartas están, pero no en el orden del grafo de conexiones; en una
  *   condición, la carta aceptada solo aparece en espacios sin espacio anterior.
  */
-export type FailureReason = 'missing-card' | 'missing-order-cards' | 'wrong-order';
+export type FailureReason =
+  'missing-card' | 'missing-order-cards' | 'wrong-order' | 'wrong-branch' | 'not-at-branch-end';
 
 export interface RequirementResult {
   requirementId: string;
@@ -51,6 +55,13 @@ export interface RequirementResult {
    * El orden depende de esas cartas, así que su error se agrupa en el de la carta que falta.
    */
   blockedBy?: string[];
+  /**
+   * Solo en resultados en la rama equivocada (`wrong-branch`) cruzados con otro resultado:
+   * la carta de cada uno está en la rama del otro (ver `marcarCruces` en `ramas.ts`).
+   * `slotLabel` es el nombre visible del espacio donde debería ir la carta de este requisito
+   * (el que ocupa la carta del otro).
+   */
+  crossedWith?: { requirementId: string; slotId: string; slotLabel: string };
 }
 
 /** Colocación que el motor no acepta y que, por tanto, no cuenta para ningún requisito. */

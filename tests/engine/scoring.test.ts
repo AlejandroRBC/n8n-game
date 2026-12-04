@@ -106,6 +106,15 @@ describe('reparto de puntos', () => {
     expect(r.breakdown.speed).toBe(20 * (50 / 80));
   });
 
+  it('ramas y resultados también suman a "orden y lógica", a partes iguales', () => {
+    expect(scoringConfig.requirementBlock.rama).toBe('order');
+    expect(scoringConfig.requirementBlock.resultado).toBe('order');
+    const kinds: Kind[] = ['trigger', 'action', 'condition', 'rama', 'resultado', 'resultado'];
+    // Cuatro requisitos en el bloque: 5 puntos cada uno.
+    const r = calculateScore(evaluacion([true, true, true, false, true, false], kinds), 0, 'hard');
+    expect(r.breakdown).toMatchObject({ trigger: 20, actions: 40, order: 10 });
+  });
+
   it('condiciones y orden comparten "orden y lógica" a partes iguales', () => {
     expect(scoringConfig.requirementBlock.condition).toBe('order');
     const kinds: Kind[] = ['trigger', 'condition', 'order', 'order', 'order'];

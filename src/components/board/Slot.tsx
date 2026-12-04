@@ -33,7 +33,9 @@ function Slot({ espacio, numero, carta, acepta, onQuitar }: Props) {
       className={`${borde} ${fondoSuave} flex min-h-56 w-52 flex-col gap-2 rounded-2xl border-2 border-dashed p-3 transition ${claseResaltado(acepta, isOver)}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-slate-700">{TEXTOS.paso(numero)}</span>
+        <span className="text-sm font-semibold text-slate-700">
+          {espacio.label ?? TEXTOS.paso(numero)}
+        </span>
         <CategoryBadge categoria={espacio.allowedCategory} />
       </div>
       {carta === undefined ? (

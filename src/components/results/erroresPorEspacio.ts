@@ -7,15 +7,17 @@ export interface ErroresDelTablero {
   porEspacio: ReadonlyMap<string, readonly ExplainedError[]>;
   /** Errores que el motor no asocia a ningún espacio. */
   generales: ExplainedError[];
-  /** Cartas colocadas que ningún requisito necesita, incluidas las sustituciones (zona de sobrantes). */
+  /** Cartas colocadas que ningún requisito necesita (zona de sobrantes); las sustituciones no entran. */
   sobrantes: ExplainedError[];
 }
 
 /**
  * Espacios a los que se refiere un error, tal como los da el motor: `slotIds` en los
- * errores de requisito y `slotId` en los errores de carta.
+ * errores de requisito y `slotId` en los errores de carta. Una sustitución se marca solo
+ * en el espacio de la carta mal colocada (`slotId`), no en los del requisito.
  */
 export function espaciosDelError(error: ExplainedError): string[] {
+  if (error.kind === 'substitution' && error.slotId !== undefined) return [error.slotId];
   if (error.slotIds !== undefined) return error.slotIds;
   return error.slotId === undefined ? [] : [error.slotId];
 }
@@ -31,9 +33,7 @@ export function agruparErrores(errores: readonly ExplainedError[]): ErroresDelTa
       porEspacio.set(slotId, [...(porEspacio.get(slotId) ?? []), error]);
     }
   }
-  const sobrantes = errores.filter(
-    (error) => error.kind === 'unnecessary-card' || error.kind === 'substitution',
-  );
+  const sobrantes = errores.filter((error) => error.kind === 'unnecessary-card');
   return { porEspacio, generales, sobrantes };
 }
 

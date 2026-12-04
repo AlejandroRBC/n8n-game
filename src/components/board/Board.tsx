@@ -1,9 +1,10 @@
-import { ArrowRight } from 'lucide-react';
 import { Fragment } from 'react';
 import { cardsById } from '../../data/cards/index.ts';
 import { canPlaceCard } from '../../engine/compatibility.ts';
 import type { Placements, Slot as SlotModel } from '../../types/board.ts';
 import type { Card } from '../../types/card.ts';
+import Conector from './Conector.tsx';
+import { conexionesDe } from './conexiones.ts';
 import Slot from './Slot.tsx';
 
 interface Props {
@@ -11,16 +12,6 @@ interface Props {
   colocaciones: Placements;
   cartaArrastrada: Card | null;
   onQuitar: (slotId: string) => void;
-}
-
-/** Hay flecha a la derecha si el espacio conecta con el de la columna siguiente en su fila. */
-function conectaALaDerecha(espacio: SlotModel, espacios: readonly SlotModel[]): boolean {
-  return espacios.some(
-    (otro) =>
-      espacio.connectsTo.includes(otro.id) &&
-      otro.position.row === espacio.position.row &&
-      otro.position.col === espacio.position.col + 1,
-  );
 }
 
 /**
@@ -35,8 +26,7 @@ function aceptaCarta(espacio: SlotModel, carta: Card | null, colocaciones: Place
 
 /**
  * Tablero en rejilla según `position`. Las columnas impares son espacios y las pares,
- * flechas de conexión. Solo dibuja conexiones lineales (fila a fila); las ramificaciones
- * con conectores SVG llegan en el paso 8.
+ * flechas de conexión. Las salidas de una condición llevan su etiqueta "Sí" / "No".
  */
 function Board({ espacios, colocaciones, cartaArrastrada, onQuitar }: Props) {
   return (
@@ -56,13 +46,9 @@ function Board({ espacios, colocaciones, cartaArrastrada, onQuitar }: Props) {
                 onQuitar={onQuitar}
               />
             </div>
-            {conectaALaDerecha(espacio, espacios) && (
-              <ArrowRight
-                className="size-8 text-slate-400"
-                style={{ gridRow: fila, gridColumn: columna + 1 }}
-                aria-hidden
-              />
-            )}
+            {conexionesDe(espacio, espacios).map((conexion) => (
+              <Conector key={conexion.destinoId} conexion={conexion} tamanoIcono="size-8" />
+            ))}
           </Fragment>
         );
       })}

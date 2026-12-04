@@ -1,3 +1,4 @@
+import type { EtiquetaRama } from '../../types/board.ts';
 import type { Difficulty } from '../../types/challenge.ts';
 
 /** Textos visibles de la interfaz. El contenido pedagógico vive en `src/data/`. */
@@ -18,6 +19,7 @@ export const TEXTOS = {
   quitarCarta: 'Quitar carta',
   validar: 'Validar',
   paso: (numero: number) => `Paso ${numero}`,
+  salida: (etiqueta: string) => `Salida «${etiqueta}» de la comprobación`,
   aclaracionCategorias: 'Las categorías son una clasificación didáctica del juego, no de n8n.',
   resultados: 'Resultados',
   puntuacion: 'Puntuación',
@@ -45,3 +47,9 @@ export const ETIQUETAS_DIFICULTAD: Record<Difficulty, string> = {
 };
 
 export const DIFICULTADES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
+
+/** Texto visible de cada salida de un espacio de condición. */
+export const ETIQUETAS_RAMA: Record<EtiquetaRama, string> = {
+  verdadero: 'Sí',
+  falso: 'No',
+};

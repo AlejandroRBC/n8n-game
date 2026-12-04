@@ -1,10 +1,13 @@
 import {
   CircleHelp,
+  CircleX,
+  ClipboardCheck,
   ClipboardList,
   Database,
   Funnel,
   Globe,
   ListChecks,
+  MailCheck,
   MailOpen,
   SearchCheck,
   Send,
@@ -18,11 +21,14 @@ import { createElement } from 'react';
  * Al añadir una carta con un icono nuevo, registrarlo aquí.
  */
 const ICONOS: Readonly<Record<string, LucideIcon>> = {
+  CircleX,
+  ClipboardCheck,
   ClipboardList,
   Database,
   Funnel,
   Globe,
   ListChecks,
+  MailCheck,
   MailOpen,
   SearchCheck,
   Send,

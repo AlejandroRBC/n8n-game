@@ -2,15 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { cards, cardsById } from '../../src/data/cards/index.ts';
 import { challenges } from '../../src/data/challenges/index.ts';
 import { n8nEquivalencesById } from '../../src/data/n8n-equivalences.ts';
+import { requirementCardIds as cardIdsOfRequirement } from '../../src/engine/errors.ts';
 import { validateSolution } from '../../src/engine/validateSolution.ts';
-import type { Challenge, Requirement } from '../../src/types/challenge.ts';
-
-/** Ids de carta que aparecen en los requisitos de un desafío. */
-function cardIdsOfRequirement(requirement: Requirement): string[] {
-  return requirement.kind === 'order'
-    ? [...requirement.beforeCardIds, ...requirement.afterCardIds]
-    : requirement.acceptedCardIds;
-}
+import type { Challenge } from '../../src/types/challenge.ts';
 
 function referencedCardIds(challenge: Challenge): string[] {
   return [
@@ -35,9 +29,13 @@ describe('catálogo de cartas', () => {
 });
 
 describe('catálogo de desafíos', () => {
-  it('hay al menos un desafío fácil y uno intermedio', () => {
-    expect(challenges.some((c) => c.difficulty === 'easy')).toBe(true);
-    expect(challenges.some((c) => c.difficulty === 'medium')).toBe(true);
+  it('hay al menos un desafío de cada dificultad', () => {
+    for (const dificultad of ['easy', 'medium', 'hard'] as const) {
+      expect(
+        challenges.some((c) => c.difficulty === dificultad),
+        dificultad,
+      ).toBe(true);
+    }
   });
 });
 
@@ -71,6 +69,36 @@ describe.each(challenges.map((challenge) => [challenge.id, challenge] as const))
           expect(ids.has(destino), `${slot.id} → ${destino}`).toBe(true);
         }
       }
+    });
+
+    it('todos los espacios tienen un nombre visible (label)', () => {
+      for (const slot of challenge.slots) {
+        expect(slot.label?.trim(), `espacio ${slot.id}`).toBeTruthy();
+      }
+    });
+
+    it('solo los espacios de condición tienen connectionCondition', () => {
+      for (const slot of challenge.slots) {
+        if (slot.connectionCondition === undefined) continue;
+        expect(slot.allowedCategory, `espacio ${slot.id}`).toBe('condition');
+      }
+    });
+
+    it('connectionCondition: una salida «verdadero» y una «falso», ambas en connectsTo', () => {
+      for (const slot of challenge.slots) {
+        if (slot.connectionCondition === undefined) continue;
+        const salidas = Object.entries(slot.connectionCondition);
+        for (const [destino] of salidas) {
+          expect(slot.connectsTo, `${slot.id} → ${destino}`).toContain(destino);
+        }
+        expect(salidas.map(([, etiqueta]) => etiqueta).sort()).toEqual(['falso', 'verdadero']);
+      }
+    });
+
+    it('la solución de referencia es correcta según el motor', () => {
+      const r = validateSolution(challenge, challenge.referenceSolution, cardsById);
+      expect(r.requirements.filter((x) => !x.met).map((x) => x.requirementId)).toEqual([]);
+      expect(r.isCorrect).toBe(true);
     });
 
     it('ningún distractor satisface un requisito', () => {

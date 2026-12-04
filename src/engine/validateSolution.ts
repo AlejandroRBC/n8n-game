@@ -1,4 +1,4 @@
-import type { Placements, Slot } from '../types/board.ts';
+import type { Placements } from '../types/board.ts';
 import type { Card } from '../types/card.ts';
 import type {
   Challenge,
@@ -7,7 +7,7 @@ import type {
   OrderRequirement,
   Requirement,
 } from '../types/challenge.ts';
-import { marcarDependencias, slotsHolding } from './cascada.ts';
+import { cartasAusentes, marcarDependencias, slotsHolding } from './cascada.ts';
 import { isCategoryCompatible } from './compatibility.ts';
 import { findDuplicatedPlacements, findUnnecessaryCards } from './errors.ts';
 import type {
@@ -17,25 +17,8 @@ import type {
   RequirementResult,
   Solution,
 } from './evaluationTypes.ts';
-
-/** slotId → espacios alcanzables siguiendo `connectsTo` (sin incluirse a sí mismo salvo ciclo). */
-type Reachability = ReadonlyMap<string, ReadonlySet<string>>;
-
-function buildReachability(slots: readonly Slot[]): Reachability {
-  const siguientes = new Map(slots.map((slot) => [slot.id, slot.connectsTo]));
-  const alcance = new Map<string, Set<string>>();
-  for (const slot of slots) {
-    const visitados = new Set<string>();
-    const pendientes = [...slot.connectsTo];
-    for (let id = pendientes.pop(); id !== undefined; id = pendientes.pop()) {
-      if (visitados.has(id)) continue;
-      visitados.add(id);
-      pendientes.push(...(siguientes.get(id) ?? []));
-    }
-    alcance.set(slot.id, visitados);
-  }
-  return alcance;
-}
+import { buildReachability, tieneEspacioAnterior, type Reachability } from './grafo.ts';
+import { evaluateBranch, marcarCruces } from './ramas.ts';
 
 /**
  * Separa las colocaciones válidas de las rechazadas (carta inexistente, categoría
@@ -88,11 +71,6 @@ function evaluateOrder(
   return ordenado ? null : 'wrong-order';
 }
 
-/** Si algún otro espacio del flujo lleva hasta `slotId` (es decir, no inicia el workflow). */
-function tieneEspacioAnterior(slotId: string, reachability: Reachability): boolean {
-  return [...reachability].some(([origen, alcance]) => origen !== slotId && alcance.has(slotId));
-}
-
 /**
  * Condición requerida: alguna carta aceptada está colocada en un espacio con un espacio
  * anterior en el flujo. Si solo aparece al inicio del flujo, el orden es incorrecto.
@@ -110,6 +88,7 @@ function evaluateCondition(
 }
 
 function evaluarSegunTipo(
+  challenge: Challenge,
   requirement: Requirement,
   placements: Placements,
   reachability: Reachability,
@@ -119,6 +98,9 @@ function evaluarSegunTipo(
       return evaluateOrder(requirement, placements, reachability);
     case 'condition':
       return evaluateCondition(requirement, placements, reachability);
+    case 'rama':
+    case 'resultado':
+      return evaluateBranch(requirement, challenge, placements, reachability);
     default:
       return evaluateContent(requirement, placements);
   }
@@ -141,19 +123,15 @@ function espaciosDelRequisito(
   placements: Placements,
   failureReason: FailureReason | null,
 ): string[] {
-  if (requirement.kind !== 'order') {
-    return failureReason !== 'missing-card'
-      ? slotsHolding(placements, requirement.acceptedCardIds)
-      : espaciosDeReferencia(challenge, requirement.acceptedCardIds);
+  if (failureReason === 'missing-order-cards') {
+    return espaciosDeReferencia(challenge, cartasAusentes(requirement, placements));
   }
-  const { beforeCardIds, afterCardIds } = requirement;
-  if (failureReason !== 'missing-order-cards') {
-    return slotsHolding(placements, [...beforeCardIds, ...afterCardIds]);
+  if (requirement.kind === 'order') {
+    return slotsHolding(placements, [...requirement.beforeCardIds, ...requirement.afterCardIds]);
   }
-  const ausentes = [beforeCardIds, afterCardIds]
-    .filter((ids) => slotsHolding(placements, ids).length === 0)
-    .flat();
-  return espaciosDeReferencia(challenge, ausentes);
+  return failureReason === 'missing-card'
+    ? espaciosDeReferencia(challenge, requirement.acceptedCardIds)
+    : slotsHolding(placements, requirement.acceptedCardIds);
 }
 
 function evaluateRequirement(
@@ -162,7 +140,7 @@ function evaluateRequirement(
   placements: Placements,
   reachability: Reachability,
 ): RequirementResult {
-  const failureReason = evaluarSegunTipo(requirement, placements, reachability);
+  const failureReason = evaluarSegunTipo(challenge, requirement, placements, reachability);
   const base = {
     requirementId: requirement.id,
     kind: requirement.kind,
@@ -185,12 +163,14 @@ export function validateSolution(
 ): EvaluationResult {
   const { accepted, rejected } = sanitizePlacements(challenge, solution, cardsById);
   const reachability = buildReachability(challenge.slots);
-  const requirements = marcarDependencias(
+  const evaluados = challenge.evaluation.requirements.map((requirement) =>
+    evaluateRequirement(challenge, requirement, accepted, reachability),
+  );
+  const requirements = marcarCruces(
     challenge,
-    challenge.evaluation.requirements.map((requirement) =>
-      evaluateRequirement(challenge, requirement, accepted, reachability),
-    ),
+    marcarDependencias(challenge, evaluados, accepted),
     accepted,
+    reachability,
   );
   const unnecessaryCards = findUnnecessaryCards(challenge, accepted, cardsById);
   const isCorrect =

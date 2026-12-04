@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cartasAusentes,
+  cartasDeLasQueDepende,
   conOrdenes,
   marcarDependencias,
   ordenesAgrupados,
@@ -12,7 +14,12 @@ import type {
   RequirementResult,
 } from '../../src/engine/evaluationTypes.ts';
 import type { Placements } from '../../src/types/board.ts';
-import type { Challenge, OrderRequirement } from '../../src/types/challenge.ts';
+import type {
+  BranchRequirement,
+  Challenge,
+  OrderRequirement,
+  ResultRequirement,
+} from '../../src/types/challenge.ts';
 import { desafio as sintetico } from './desafioSintetico.ts';
 
 // Requisitos del sintético: rt (t1|t2), ra (a), rb (b), ro (a antes que b).
@@ -69,6 +76,46 @@ function resultadosSinMarcar(fallos: Record<string, FailureReason>): Requirement
   return desafio.evaluation.requirements.map((r) => resultado(r.id, r.kind, fallos[r.id]));
 }
 
+const rama: BranchRequirement = {
+  id: 'rama-b',
+  kind: 'rama',
+  description: 'b en el camino Sí.',
+  conditionCardIds: ['k1', 'k2'],
+  branch: 'verdadero',
+  acceptedCardIds: ['b'],
+  failureMessage: 'frama',
+};
+const final: ResultRequirement = { ...rama, id: 'res-b', kind: 'resultado' };
+
+describe('cartasDeLasQueDepende', () => {
+  it('orden: [antes, después]; rama y resultado: [condiciones, cartas aceptadas]', () => {
+    expect(cartasDeLasQueDepende(orden('ro'))).toEqual([['a'], ['b']]);
+    expect(cartasDeLasQueDepende(rama)).toEqual([['k1', 'k2'], ['b']]);
+    expect(cartasDeLasQueDepende(final)).toEqual([['k1', 'k2'], ['b']]);
+  });
+
+  it('contenido y condición no dependen de otras cartas', () => {
+    for (const r of desafio.evaluation.requirements.filter((x) => x.kind !== 'order')) {
+      expect(cartasDeLasQueDepende(r)).toBeNull();
+    }
+  });
+});
+
+describe('cartasAusentes', () => {
+  it('devuelve las cartas de los grupos sin ninguna carta colocada', () => {
+    expect(cartasAusentes(rama, { s1: 'b' })).toEqual(['k1', 'k2']);
+    expect(cartasAusentes(rama, { s1: 'k2' })).toEqual(['b']);
+    expect(cartasAusentes(rama, { s0: 'k1', s1: 'b' })).toEqual([]);
+    expect(cartasAusentes(orden('ro'), {})).toEqual(['a', 'b']);
+  });
+
+  it('vacío para requisitos que no dependen de otras cartas', () => {
+    const contenido = desafio.evaluation.requirements.find((x) => x.id === 'ra');
+    if (contenido === undefined) throw new Error('falta ra');
+    expect(cartasAusentes(contenido, {})).toEqual([]);
+  });
+});
+
 describe('slotsHolding', () => {
   const colocaciones: Placements = { s0: 't1', s1: 'a', s2: 'b' };
 
@@ -100,6 +147,32 @@ describe('requisitosQueLoBloquean', () => {
     expect(requisitosQueLoBloquean(desafio, orden('ro'), { s0: 't1', s1: 'a' }, new Set())).toEqual(
       [],
     );
+  });
+
+  it('una rama sin su condición queda bloqueada por el requisito que pide la condición', () => {
+    const conCondicion: Challenge = {
+      ...desafio,
+      evaluation: {
+        requirements: [
+          {
+            id: 'rk',
+            kind: 'condition',
+            description: 'k',
+            acceptedCardIds: ['k1', 'k2'],
+            failureMessage: 'fk',
+          },
+          rama,
+        ],
+      },
+    };
+    expect(requisitosQueLoBloquean(conCondicion, rama, { s1: 'b' }, new Set(['rk']))).toEqual([
+      'rk',
+    ]);
+  });
+
+  it('un requisito nunca se bloquea a sí mismo', () => {
+    const soloRama: Challenge = { ...desafio, evaluation: { requirements: [rama] } };
+    expect(requisitosQueLoBloquean(soloRama, rama, {}, new Set(['rama-b']))).toEqual([]);
   });
 
   it('nunca devuelve requisitos de orden', () => {
@@ -222,6 +295,13 @@ describe('conOrdenes', () => {
     ];
     expect(conOrdenes('Falta b.', ordenes)).toBe(
       'Falta b. Sin esa carta tampoco se pudo comprobar: «ro» y «rc».',
+    );
+  });
+
+  it('con tres o más órdenes enumera con comas y una «y» final', () => {
+    const ordenes = ['r1', 'r2', 'r3'].map((id) => resultado(id, 'order', 'missing-order-cards'));
+    expect(conOrdenes('Falta b.', ordenes)).toBe(
+      'Falta b. Sin esa carta tampoco se pudo comprobar: «r1», «r2» y «r3».',
     );
   });
 });
