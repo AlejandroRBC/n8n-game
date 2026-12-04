@@ -3,7 +3,7 @@ import type { Card, Category } from '../../src/types/card.ts';
 import type { Challenge } from '../../src/types/challenge.ts';
 
 // Desafío sintético: trigger → A → (verdadero: B | falso: C). Admite dos triggers válidos.
-function carta(id: string, category: Category): Card {
+export function carta(id: string, category: Category): Card {
   return {
     id,
     name: id,
@@ -68,5 +68,91 @@ export const desafio: Challenge = {
     ],
   },
   referenceSolution: { s0: 't1', s1: 'a', s2: 'b' },
+  explanation: '',
+};
+
+// Sintético con dos caminos completos:
+// s0 (trigger) → s1 (condición) ─Sí→ s2 (acción) → s4 (resultado) → s6 (resultado)
+//                               └No→ s3 (acción) → s5 (resultado)
+export const cartasRamas = new Map(
+  [
+    carta('t', 'trigger'),
+    carta('k1', 'condition'),
+    carta('k2', 'condition'),
+    carta('a', 'action'),
+    carta('ok', 'result'),
+    carta('no', 'result'),
+  ].map((c) => [c.id, c]),
+);
+
+export const condicionRamas: Slot = {
+  ...espacio('s1', 'condition', ['s2', 's3']),
+  connectionCondition: { s2: 'verdadero', s3: 'falso' },
+};
+
+export const desafioRamas: Challenge = {
+  id: 'ramas',
+  difficulty: 'hard',
+  title: '',
+  situation: '',
+  objective: '',
+  requirements: [],
+  slots: [
+    espacio('s0', 'trigger', ['s1']),
+    condicionRamas,
+    espacio('s2', 'action', ['s4']),
+    espacio('s3', 'action', ['s5']),
+    espacio('s4', 'result', ['s6']),
+    espacio('s5', 'result', []),
+    espacio('s6', 'result', []),
+  ],
+  availableCardIds: [...cartas.keys()],
+  distractorCardIds: [],
+  evaluation: {
+    requirements: [
+      {
+        id: 'rk',
+        kind: 'condition',
+        description: 'condición',
+        acceptedCardIds: ['k1', 'k2'],
+        failureMessage: 'fk',
+      },
+      {
+        id: 'ra',
+        kind: 'action',
+        description: 'a',
+        acceptedCardIds: ['a'],
+        failureMessage: 'fa',
+      },
+      {
+        id: 'rama-a',
+        kind: 'rama',
+        description: 'a en el camino Sí.',
+        conditionCardIds: ['k1', 'k2'],
+        branch: 'verdadero',
+        acceptedCardIds: ['a'],
+        failureMessage: 'frama',
+      },
+      {
+        id: 'res-ok',
+        kind: 'resultado',
+        description: 'ok al final del camino Sí.',
+        conditionCardIds: ['k1', 'k2'],
+        branch: 'verdadero',
+        acceptedCardIds: ['ok'],
+        failureMessage: 'fok',
+      },
+      {
+        id: 'res-no',
+        kind: 'resultado',
+        description: 'no al final del camino No.',
+        conditionCardIds: ['k1', 'k2'],
+        branch: 'falso',
+        acceptedCardIds: ['no'],
+        failureMessage: 'fno',
+      },
+    ],
+  },
+  referenceSolution: { s0: 't', s1: 'k1', s2: 'a', s5: 'no', s6: 'ok' },
   explanation: '',
 };
