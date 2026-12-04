@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens del tema. Los colores por categoría se definen solo aquí
+ * y se usan como clases: bg-trigger, text-action, border-condition, etc.
+ * Fuente: pila del sistema hasta añadir @fontsource (sin fuentes remotas).
+ */
+@theme {
+  --font-sans: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --color-trigger: var(--color-blue-600);
+  --color-trigger-soft: var(--color-blue-100);
+  --color-action: var(--color-green-600);
+  --color-action-soft: var(--color-green-100);
+  --color-condition: var(--color-yellow-500);
+  --color-condition-soft: var(--color-yellow-100);
+  --color-processing: var(--color-purple-600);
+  --color-processing-soft: var(--color-purple-100);
+  --color-result: var(--color-gray-500);
+  --color-result-soft: var(--color-gray-100);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}

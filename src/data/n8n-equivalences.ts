@@ -1,0 +1,42 @@
+import type { N8nEquivalence } from '../types/card.ts';
+
+export const n8nEquivalences: N8nEquivalence[] = [
+  {
+    id: 'n8n-form-trigger',
+    nodeName: 'n8n Form Trigger',
+    whatItDoes:
+      'Publica un formulario web y arranca el workflow cada vez que alguien lo envía, entregando las respuestas como datos.',
+    whyUsed:
+      'Permite iniciar un proceso a partir de datos que escribe una persona, sin programar nada.',
+  },
+  {
+    id: 'n8n-email-trigger',
+    nodeName: 'Email Trigger (IMAP)',
+    whatItDoes:
+      'Revisa una bandeja de correo y arranca el workflow cuando llega un mensaje nuevo, con su remitente, asunto y contenido.',
+    whyUsed: 'Sirve para automatizar procesos que empiezan con un correo entrante.',
+  },
+  {
+    id: 'n8n-spreadsheet-node',
+    nodeName: 'Google Sheets (o Postgres, Airtable…)',
+    whatItDoes:
+      'Agrega, lee o actualiza filas en una hoja de cálculo o base de datos con los datos del workflow.',
+    whyUsed: 'Deja un registro permanente de lo ocurrido para consultarlo o procesarlo después.',
+  },
+  {
+    id: 'n8n-send-email',
+    nodeName: 'Send Email',
+    whatItDoes: 'Envía un correo electrónico con destinatario, asunto y cuerpo configurables.',
+    whyUsed: 'Notifica o confirma a una persona que su solicitud fue atendida.',
+  },
+  {
+    id: 'n8n-http-request',
+    nodeName: 'HTTP Request',
+    whatItDoes: 'Hace una petición a cualquier API web y devuelve su respuesta como datos.',
+    whyUsed: 'Conecta el workflow con servicios externos que no tienen un nodo propio.',
+  },
+];
+
+export const n8nEquivalencesById: ReadonlyMap<string, N8nEquivalence> = new Map(
+  n8nEquivalences.map((equivalence) => [equivalence.id, equivalence]),
+);
