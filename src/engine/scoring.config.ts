@@ -16,8 +16,8 @@ export interface ScoringConfig {
   /** La bonificación de rapidez llega a 0 en `targetTime × decayEndMultiplier`. */
   decayEndMultiplier: number;
   /**
-   * Una solución incorrecta nunca supera `trigger + actions + order − margen`, es decir,
-   * queda por debajo de la peor puntuación posible de una solución correcta (rapidez 0).
+   * Distancia entre el total máximo de una solución incorrecta y el mínimo de una correcta.
+   * El tope no se guarda aquí: lo calcula `incorrectSolutionCap(config)` a partir de los pesos.
    */
   incorrectSolutionMargin: number;
 }

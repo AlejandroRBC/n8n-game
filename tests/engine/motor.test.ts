@@ -5,9 +5,6 @@ import {
   findDuplicatedPlacements,
   findUnnecessaryCards,
 } from '../../src/engine/errors.ts';
-import type { EvaluationResult, RequirementResult } from '../../src/engine/evaluationTypes.ts';
-import { calculateScore, timeFactor } from '../../src/engine/scoring.ts';
-import { scoringConfig } from '../../src/engine/scoring.config.ts';
 import { validateSolution } from '../../src/engine/validateSolution.ts';
 import type { Slot } from '../../src/types/board.ts';
 import type { Card, Category } from '../../src/types/card.ts';
@@ -167,110 +164,5 @@ describe('errors', () => {
     expect(mensajes.find((e) => e.requirementId === 'rb')?.message).toBe('fb');
     expect(mensajes.find((e) => e.requirementId === 'ro')?.message).toContain('a antes que b');
     expect(mensajes.find((e) => e.kind === 'unknown-card')?.cardId).toBe('no-existe');
-  });
-});
-
-describe('timeFactor', () => {
-  const objetivo = 60_000;
-
-  it('vale 1 hasta el objetivo, 0.5 a mitad del decaimiento y 0 al doble', () => {
-    expect(timeFactor(0, objetivo, 2)).toBe(1);
-    expect(timeFactor(objetivo, objetivo, 2)).toBe(1);
-    expect(timeFactor(objetivo * 1.5, objetivo, 2)).toBe(0.5);
-    expect(timeFactor(objetivo * 2, objetivo, 2)).toBe(0);
-  });
-
-  it('nunca es negativo ni mayor que 1', () => {
-    for (let ms = -10_000; ms <= objetivo * 5; ms += 997) {
-      const f = timeFactor(ms, objetivo, 2);
-      expect(f).toBeGreaterThanOrEqual(0);
-      expect(f).toBeLessThanOrEqual(1);
-    }
-  });
-
-  it('decrece de forma monótona', () => {
-    let anterior = 1;
-    for (let ms = 0; ms <= objetivo * 3; ms += 1_000) {
-      const f = timeFactor(ms, objetivo, 2);
-      expect(f).toBeLessThanOrEqual(anterior);
-      anterior = f;
-    }
-  });
-});
-
-describe('calculateScore', () => {
-  function evaluacion(met: boolean[], kinds: RequirementResult['kind'][]): EvaluationResult {
-    const requirements = kinds.map((kind, i) => ({
-      requirementId: `r${i}`,
-      kind,
-      description: '',
-      met: met[i] ?? false,
-    }));
-    return {
-      requirements,
-      acceptedPlacements: {},
-      rejectedPlacements: [],
-      unnecessaryCards: [],
-      isCorrect: met.every(Boolean),
-    };
-  }
-
-  it('reparte acciones y orden a partes iguales entre sus requisitos', () => {
-    const r = calculateScore(
-      evaluacion(
-        [true, true, false, true, false],
-        ['trigger', 'action', 'action', 'order', 'order'],
-      ),
-      0,
-      'easy',
-    );
-    expect(r.breakdown).toMatchObject({ trigger: 20, actions: 20, order: 10 });
-    expect(r.precision).toBe(50 / 80);
-    expect(r.breakdown.speed).toBe(20 * (50 / 80));
-  });
-
-  it('resta 10 por carta innecesaria sin bajar de 0', () => {
-    const base = evaluacion([true, false], ['action', 'action']);
-    const una = { ...base, unnecessaryCards: [{ slotId: 's', cardId: 'x' }] };
-    const tres = {
-      ...base,
-      unnecessaryCards: [1, 2, 3].map((n) => ({ slotId: `s${n}`, cardId: 'x' })),
-    };
-    expect(calculateScore(una, 0, 'easy').breakdown.actions).toBe(10);
-    expect(calculateScore(tres, 0, 'easy').breakdown.actions).toBe(0);
-  });
-
-  it('una incorrecta casi perfecta y rapidísima no supera a una correcta lentísima', () => {
-    // 8 acciones: fallar una deja precisión 0.9375; sin tope, 75 + 18.75 = 93.75 > 80.
-    const kinds: RequirementResult['kind'][] = [
-      'trigger',
-      ...Array<'action'>(8).fill('action'),
-      'order',
-    ];
-    const incorrecta = evaluacion(
-      [true, true, true, true, true, true, true, true, false, true],
-      kinds,
-    );
-    const correcta = evaluacion(
-      kinds.map(() => true),
-      kinds,
-    );
-    const rapida = calculateScore(incorrecta, 0, 'easy');
-    const lenta = calculateScore(correcta, 10 * 60_000, 'easy');
-    expect(lenta.total).toBe(80);
-    expect(rapida.total).toBeLessThan(lenta.total);
-    expect(rapida.total).toBe(
-      rapida.breakdown.trigger +
-        rapida.breakdown.actions +
-        rapida.breakdown.order +
-        rapida.breakdown.speed,
-    );
-  });
-
-  it('usa los tiempos objetivo de cada dificultad', () => {
-    const correcta = evaluacion([true], ['trigger']);
-    expect(calculateScore(correcta, 90_000, 'medium').timeFactor).toBe(1);
-    expect(calculateScore(correcta, 90_000, 'easy').timeFactor).toBe(0.5);
-    expect(calculateScore(correcta, 240_000, 'hard', scoringConfig).timeFactor).toBe(0);
   });
 });

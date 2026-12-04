@@ -46,6 +46,29 @@ function shareOfMet(
   return (weight * delTipo.filter((result) => result.met).length) / delTipo.length;
 }
 
+/**
+ * Puntaje mínimo de una solución correcta: todos los puntos de precisión y rapidez 0.
+ * Es el mínimo porque la rapidez nunca resta.
+ */
+export function minimumCorrectScore(config: ScoringConfig): number {
+  const { trigger, actions, order } = config.weights;
+  return trigger + actions + order;
+}
+
+/** Total máximo que puede obtener una solución incorrecta. Derivado de la configuración. */
+export function incorrectSolutionCap(config: ScoringConfig): number {
+  return minimumCorrectScore(config) - config.incorrectSolutionMargin;
+}
+
+/**
+ * Precisión sobre velocidad: recorta solo la rapidez de una solución incorrecta para que el
+ * total no supere `incorrectSolutionCap`. Nunca toca los puntos de precisión, así que si estos
+ * ya superan el tope la rapidez queda en 0 y el total es solo la precisión.
+ */
+function capIncorrectSpeed(speed: number, puntosPrecision: number, config: ScoringConfig): number {
+  return Math.max(0, Math.min(speed, incorrectSolutionCap(config) - puntosPrecision));
+}
+
 /** Calcula la puntuación de una evaluación. Pura: el tiempo entra como parámetro. */
 export function calculateScore(
   evaluation: EvaluationResult,
@@ -63,15 +86,14 @@ export function calculateScore(
   );
   const order = shareOfMet(evaluation.requirements, 'order', weights.order);
 
-  const maximoPrecision = weights.trigger + weights.actions + weights.order;
+  const maximoPrecision = minimumCorrectScore(config);
   const puntosPrecision = trigger + actions + order;
   const precision = maximoPrecision > 0 ? puntosPrecision / maximoPrecision : 1;
   const factor = timeFactor(elapsedMs, config.targetTimeMs[difficulty], config.decayEndMultiplier);
-
-  // Precisión sobre velocidad: una solución incorrecta queda por debajo de la peor correcta.
   const rapidezSinTope = weights.speed * precision * factor;
-  const tope = maximoPrecision - config.incorrectSolutionMargin - puntosPrecision;
-  const speed = evaluation.isCorrect ? rapidezSinTope : Math.max(0, Math.min(rapidezSinTope, tope));
+  const speed = evaluation.isCorrect
+    ? rapidezSinTope
+    : capIncorrectSpeed(rapidezSinTope, puntosPrecision, config);
 
   return {
     total: puntosPrecision + speed,
