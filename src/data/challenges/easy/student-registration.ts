@@ -18,6 +18,7 @@ export const studentRegistration: Challenge = {
   slots: [
     {
       id: 'slot-trigger',
+      label: 'Inicio del workflow',
       allowedCategory: 'trigger',
       required: true,
       position: { row: 0, col: 0 },
@@ -25,6 +26,7 @@ export const studentRegistration: Challenge = {
     },
     {
       id: 'slot-save',
+      label: 'Primera acción',
       allowedCategory: 'action',
       required: true,
       position: { row: 0, col: 1 },
@@ -32,6 +34,7 @@ export const studentRegistration: Challenge = {
     },
     {
       id: 'slot-email',
+      label: 'Segunda acción',
       allowedCategory: 'action',
       required: true,
       position: { row: 0, col: 2 },

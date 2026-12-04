@@ -7,6 +7,8 @@ export interface SlotPosition {
 
 export interface Slot {
   id: string;
+  /** Nombre visible del espacio (p. ej. en los errores de resultados). No debe dar pistas. */
+  label?: string;
   allowedCategory: Category;
   required: boolean;
   position: SlotPosition;

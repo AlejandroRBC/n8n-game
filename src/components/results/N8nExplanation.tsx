@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import { cardsById } from '../../data/cards/index.ts';
 import { n8nEquivalencesById } from '../../data/n8n-equivalences.ts';
 import type { Card } from '../../types/card.ts';
@@ -5,6 +6,7 @@ import type { Challenge } from '../../types/challenge.ts';
 import CategoryBadge from '../ui/CategoryBadge.tsx';
 import CardIcon from '../ui/CardIcon.tsx';
 import { TEXTOS } from '../ui/textos.ts';
+import { TEXTOS_RESULTADOS } from './textosResultados.ts';
 
 interface Props {
   desafio: Challenge;
@@ -54,22 +56,37 @@ function Grupo({ titulo, cartas }: { titulo: string; cartas: Card[] }) {
   );
 }
 
-/** Cada carta del desafío con su función y su nodo o concepto equivalente en n8n. */
+/** Cartas de la solución de referencia, en el orden de los espacios. */
+function cartasDeReferencia(desafio: Challenge): Card[] {
+  return desafio.slots.flatMap((espacio) => {
+    const cardId = desafio.referenceSolution[espacio.id];
+    return cardId === undefined ? [] : (cardsById.get(cardId) ?? []);
+  });
+}
+
+/**
+ * Sección C: cada carta de la referencia con su función y su equivalencia en n8n,
+ * el orden lógico del workflow y, aparte, las cartas que no hacían falta.
+ */
 function N8nExplanation({ desafio }: Props) {
-  const enSolucion = new Set(Object.values(desafio.referenceSolution));
-  const cartas = desafio.availableCardIds.flatMap((id) => cardsById.get(id) ?? []);
+  const deReferencia = cartasDeReferencia(desafio);
+  const enSolucion = new Set(deReferencia.map((carta) => carta.id));
+  const noNecesarias = desafio.availableCardIds
+    .filter((id) => !enSolucion.has(id))
+    .flatMap((id) => cardsById.get(id) ?? []);
   return (
     <section className="flex flex-col gap-4 rounded-2xl bg-white p-6 shadow-sm">
       <h2 className="text-xl font-semibold">{TEXTOS.explicacionN8n}</h2>
-      <Grupo
-        titulo={TEXTOS.cartasDeLaSolucion}
-        cartas={cartas.filter((carta) => enSolucion.has(carta.id))}
-      />
-      <Grupo
-        titulo={TEXTOS.cartasNoNecesarias}
-        cartas={cartas.filter((carta) => !enSolucion.has(carta.id))}
-      />
-      <p className="text-xs text-slate-500">{TEXTOS.aclaracionCategorias}</p>
+      <p className="flex items-center gap-2 rounded-lg bg-slate-100 p-3 text-sm text-slate-700">
+        <Info className="size-5 shrink-0" aria-hidden />
+        {TEXTOS.aclaracionCategorias}
+      </p>
+      <Grupo titulo={TEXTOS.cartasDeLaSolucion} cartas={deReferencia} />
+      <div className="flex flex-col gap-1">
+        <h3 className="font-semibold text-slate-600">{TEXTOS_RESULTADOS.ordenLogico}</h3>
+        <p className="text-slate-700">{desafio.explanation}</p>
+      </div>
+      <Grupo titulo={TEXTOS.cartasNoNecesarias} cartas={noNecesarias} />
     </section>
   );
 }
