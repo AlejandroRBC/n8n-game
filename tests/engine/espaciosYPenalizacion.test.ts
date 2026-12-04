@@ -112,13 +112,13 @@ describe('penalización expuesta en ScoreResult', () => {
   const puntuar = (colocaciones: Placements) =>
     calculateScore(evaluarRegistro(colocaciones).evaluacion, 0, 'easy');
 
-  it('sin cartas sobrantes: penalty 0 y cartasInnecesarias 0', () => {
-    expect(puntuar(REFERENCIA)).toMatchObject({ penalty: 0, cartasInnecesarias: 0 });
+  it('sin cartas sobrantes: penalty 0 y cartasPenalizadas 0', () => {
+    expect(puntuar(REFERENCIA)).toMatchObject({ penalty: 0, cartasPenalizadas: 0 });
   });
 
   it('penalty = penalización por carta × cartas innecesarias', () => {
     const r = puntuar({ ...REFERENCIA, 'slot-email': 'action-query-api' });
-    expect(r.cartasInnecesarias).toBe(1);
+    expect(r.cartasPenalizadas).toBe(1);
     expect(r.penalty).toBe(scoringConfig.unnecessaryCardPenalty * 1);
     expect(r.breakdown.actions).toBe(scoringConfig.weights.actions / 2 - r.penalty);
   });
@@ -129,7 +129,7 @@ describe('penalización expuesta en ScoreResult', () => {
       'slot-trigger': 'trigger-form-received',
       'slot-email': 'action-query-api',
     });
-    expect(r.cartasInnecesarias).toBe(1);
+    expect(r.cartasPenalizadas).toBe(1);
     expect(r.breakdown.actions).toBe(0);
     expect(r.penalty).toBe(0);
   });

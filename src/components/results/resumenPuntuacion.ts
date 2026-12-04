@@ -39,12 +39,12 @@ export function resumirPuntuacion(
     puntos: puntuacion.breakdown[criterio],
     maximo: config.weights[criterio],
   }));
-  const { penalty, cartasInnecesarias } = puntuacion;
+  const { penalty, cartasPenalizadas } = puntuacion;
   return {
     filas,
     total: puntuacion.total,
     maximo: filas.reduce((suma, fila) => suma + fila.maximo, 0),
-    penalizacion: penalty > EPSILON ? { puntos: penalty, cartas: cartasInnecesarias } : null,
+    penalizacion: penalty > EPSILON ? { puntos: penalty, cartas: cartasPenalizadas } : null,
     requisitosCumplidos: evaluacion.requirements.filter((r) => r.met).length,
     requisitosTotales: evaluacion.requirements.length,
   };

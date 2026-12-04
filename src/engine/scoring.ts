@@ -18,12 +18,15 @@ export interface ScoreResult {
   /** Factor 0..1 aplicado a la rapidez según el tiempo empleado. */
   timeFactor: number;
   /**
-   * Puntos restados de "acciones": `unnecessaryCardPenalty × cartasInnecesarias`, limitado
+   * Puntos restados de "acciones": `unnecessaryCardPenalty × cartasPenalizadas`, limitado
    * para que acciones no baje de 0. Ya está descontado en `breakdown.actions`. 0 si no hay.
    */
   penalty: number;
-  /** Cartas penalizadas: innecesarias más colocaciones rechazadas (repetidas, incompatibles…). */
-  cartasInnecesarias: number;
+  /**
+   * Número de cartas penalizadas: las que sobran (innecesarias) más las colocaciones
+   * rechazadas (cartas repetidas o incompatibles con el espacio).
+   */
+  cartasPenalizadas: number;
 }
 
 /**
@@ -105,6 +108,6 @@ export function calculateScore(
     precision,
     timeFactor: factor,
     penalty: accionesSinPenalizar - actions,
-    cartasInnecesarias: penalizadas,
+    cartasPenalizadas: penalizadas,
   };
 }
