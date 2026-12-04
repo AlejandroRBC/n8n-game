@@ -208,6 +208,7 @@ Implementar: selección de dificultad, presentación de desafíos, sistema de ca
 - **Precisión sobre velocidad**: los puntos de rapidez se multiplican por la proporción de precisión alcanzada. Una solución incorrecta nunca debe superar a una correcta por haber sido más rápida.
 - Tiempos objetivo provisionales: fácil 60 s, intermedio 90 s, difícil 120 s (configurables). Pasado el objetivo, la bonificación se reduce progresivamente, sin llegar a impedir terminar la partida.
 - La fórmula exacta de la bonificación es una **decisión pendiente**: usar una decaída lineal provisional y dejarla aislada en una sola función.
+- Condiciones, procesamiento y resultados se evalúan con tipos de requisito adicionales (ver paso 7). No implementar sin la propuesta aprobada.
 
 ### 4.5 Cronómetro
 
@@ -220,7 +221,7 @@ Implementar: selección de dificultad, presentación de desafíos, sistema de ca
 
 - **TypeScript estricto** (`strict: true`). Prohibido `any`; usa `unknown` y estrecha el tipo.
 - Componentes funcionales con hooks. Un componente por archivo, nombre en `PascalCase`.
-- Idioma: **identificadores y comentarios técnicos en español; textos visibles para el jugador en español**.
+- Idioma: identificadores, nombres de archivo y comentarios técnicos en español. Textos visibles para el jugador en español. Nombres de librerías y APIs externas (React, Zustand, dnd-kit, etc.) sin traducir.
 - Los textos de interfaz y contenido pedagógico viven en `data/` o en constantes, no dispersos en JSX.
 - Funciones pequeñas, con una sola responsabilidad. Evitar archivos de más de ~250 líneas.
 - Estilos con clases de Tailwind y tokens del tema. Los colores por categoría se definen **una sola vez**:
