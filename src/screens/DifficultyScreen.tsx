@@ -1,29 +1,63 @@
-// Pantalla mínima del andamiaje. La selección real de dificultad (RF-01) llega en el paso 5.
-const TEXTOS = {
-  titulo: 'THE n8n GAME',
-  lema: 'Construye. Conecta. Automatiza.',
-} as const;
+import { CATEGORIAS } from '../components/ui/categorias.ts';
+import CategoryBadge from '../components/ui/CategoryBadge.tsx';
+import { DIFICULTADES, ETIQUETAS_DIFICULTAD, TEXTOS } from '../components/ui/textos.ts';
+import { challengesByDifficulty } from '../data/challenges/index.ts';
+import { useGameStore } from '../store/gameStore.ts';
+import type { Category } from '../types/card.ts';
+import type { Difficulty } from '../types/challenge.ts';
 
-const CATEGORIAS_DEMO = [
-  { etiqueta: 'Triggers', clase: 'bg-trigger' },
-  { etiqueta: 'Acciones', clase: 'bg-action' },
-  { etiqueta: 'Condiciones', clase: 'bg-condition' },
-  { etiqueta: 'Procesamiento', clase: 'bg-processing' },
-  { etiqueta: 'Resultados', clase: 'bg-result' },
-] as const;
+const CATEGORIAS_VISIBLES = Object.keys(CATEGORIAS) as Category[];
 
+/**
+ * Primer desafío de la dificultad.
+ * TODO(decisión pendiente): cómo elegir entre varios desafíos de una misma dificultad
+ * (orden fijo o al azar); depende del catálogo definitivo (documento, sección 15, punto 1).
+ */
+function primerDesafio(dificultad: Difficulty): string | undefined {
+  return challengesByDifficulty(dificultad)[0]?.id;
+}
+
+/** Pantalla inicial: selección de dificultad (RF-01). */
 function DifficultyScreen() {
+  const selectDifficulty = useGameStore((s) => s.selectDifficulty);
+  const startChallenge = useGameStore((s) => s.startChallenge);
+
   return (
-    <section className="flex min-h-full flex-col items-center justify-center gap-6 p-8">
-      <h1 className="text-5xl font-bold">{TEXTOS.titulo}</h1>
-      <p className="text-xl text-slate-600">{TEXTOS.lema}</p>
-      <ul className="flex gap-3">
-        {CATEGORIAS_DEMO.map(({ etiqueta, clase }) => (
-          <li key={etiqueta} className={`${clase} rounded-md px-3 py-1 text-sm text-white`}>
-            {etiqueta}
+    <section className="flex min-h-full flex-col items-center justify-center gap-8 p-8">
+      <div className="flex flex-col items-center gap-3">
+        <h1 className="text-6xl font-bold">{TEXTOS.titulo}</h1>
+        <p className="text-xl text-slate-600">{TEXTOS.lema}</p>
+      </div>
+      <ul className="flex gap-2">
+        {CATEGORIAS_VISIBLES.map((categoria) => (
+          <li key={categoria}>
+            <CategoryBadge categoria={categoria} />
           </li>
         ))}
       </ul>
+      <h2 className="text-2xl font-semibold">{TEXTOS.elegirDificultad}</h2>
+      <div className="flex gap-4">
+        {DIFICULTADES.map((dificultad) => {
+          const desafioId = primerDesafio(dificultad);
+          return (
+            <button
+              key={dificultad}
+              type="button"
+              disabled={desafioId === undefined}
+              onClick={() => {
+                if (desafioId === undefined || !selectDifficulty(dificultad).ok) return;
+                startChallenge(desafioId, Date.now());
+              }}
+              className="flex w-48 flex-col items-center justify-center gap-1 rounded-2xl bg-slate-900 px-6 py-5 text-2xl font-semibold text-white shadow hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+            >
+              {ETIQUETAS_DIFICULTAD[dificultad]}
+              {desafioId === undefined && (
+                <span className="text-sm font-normal">{TEXTOS.proximamente}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }
