@@ -10,9 +10,11 @@ const MENSAJES = {
       .join(' y ')}.`,
 } as const;
 
-/** Si alguna de `cardIds` está colocada en el tablero. */
-function estaColocada(placements: Placements, cardIds: readonly string[]): boolean {
-  return Object.values(placements).some((cardId) => cardIds.includes(cardId));
+/** Espacios donde está colocada alguna de `cardIds`; vacío si ninguna está en el tablero. */
+export function slotsHolding(placements: Placements, cardIds: readonly string[]): string[] {
+  return Object.entries(placements)
+    .filter(([, cardId]) => cardIds.includes(cardId))
+    .map(([slotId]) => slotId);
 }
 
 /**
@@ -42,14 +44,14 @@ export function conOrdenes(mensaje: string, ordenes: readonly RequirementResult[
  * Requisitos de contenido o condición sin carta que piden alguna carta ausente de un orden
  * no comprobable (ver `RequirementResult.blockedBy`).
  */
-function requisitosQueLoBloquean(
+export function requisitosQueLoBloquean(
   challenge: Challenge,
   requirement: OrderRequirement,
   placements: Placements,
   sinCarta: ReadonlySet<string>,
 ): string[] {
   const ausentes = [requirement.beforeCardIds, requirement.afterCardIds]
-    .filter((ids) => !estaColocada(placements, ids))
+    .filter((ids) => slotsHolding(placements, ids).length === 0)
     .flat();
   return challenge.evaluation.requirements
     .filter(

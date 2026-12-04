@@ -7,7 +7,7 @@ import type {
   OrderRequirement,
   Requirement,
 } from '../types/challenge.ts';
-import { marcarDependencias } from './cascada.ts';
+import { marcarDependencias, slotsHolding } from './cascada.ts';
 import { isCategoryCompatible } from './compatibility.ts';
 import { findDuplicatedPlacements, findUnnecessaryCards } from './errors.ts';
 import type {
@@ -64,12 +64,6 @@ function sanitizePlacements(
   );
   rejected.push(...repetidas.map((repetida) => ({ ...repetida, reason: 'duplicated' as const })));
   return { accepted, rejected };
-}
-
-function slotsHolding(placements: Placements, cardIds: readonly string[]): string[] {
-  return Object.entries(placements)
-    .filter(([, cardId]) => cardIds.includes(cardId))
-    .map(([slotId]) => slotId);
 }
 
 function evaluateContent(
