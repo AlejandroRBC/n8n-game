@@ -187,6 +187,7 @@ Implementar: selección de dificultad, presentación de desafíos, sistema de ca
 - Las cartas distractoras pueden quedar sin usar.
 - Una nueva partida **reinicia todo el estado**; no se conserva nada de la anterior.
 - **Sin persistencia**: no usar `localStorage`, `sessionStorage` ni IndexedDB para el estado de la partida.
+- Cada carta solo puede colocarse una vez en el tablero. El motor y el store deben rechazar un segundo uso.
 
 ### 4.4 Validación y puntuación
 

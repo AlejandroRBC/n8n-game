@@ -1,3 +1,82 @@
-// Cálculo de la puntuación (función pura). Paso 3.
-// Se implementa en el paso indicado del orden de implementación (CLAUDE.md, sección 6).
-export {};
+import type { Difficulty, Requirement } from '../types/challenge.ts';
+import type { EvaluationResult, RequirementResult } from './evaluationTypes.ts';
+import { scoringConfig, type ScoringConfig } from './scoring.config.ts';
+
+export interface ScoreBreakdown {
+  trigger: number;
+  actions: number;
+  order: number;
+  speed: number;
+}
+
+export interface ScoreResult {
+  /** Suma del desglose. Sin redondear: el redondeo es tarea de la presentación. */
+  total: number;
+  breakdown: ScoreBreakdown;
+  /** Proporción 0..1 de los puntos de precisión (trigger + acciones + orden) obtenidos. */
+  precision: number;
+  /** Factor 0..1 aplicado a la rapidez según el tiempo empleado. */
+  timeFactor: number;
+}
+
+/**
+ * Factor de tiempo: 1 hasta el objetivo y decaimiento lineal hasta 0 en
+ * `objetivo × decayEndMultiplier`. Nunca es negativo.
+ * TODO(decisión pendiente): fórmula exacta de la bonificación de tiempo (documento, sección 15, punto 5).
+ */
+export function timeFactor(
+  elapsedMs: number,
+  targetMs: number,
+  decayEndMultiplier: number,
+): number {
+  const finMs = targetMs * decayEndMultiplier;
+  if (elapsedMs <= targetMs) return 1;
+  if (elapsedMs >= finMs) return 0;
+  return (finMs - elapsedMs) / (finMs - targetMs);
+}
+
+/** Reparte `weight` a partes iguales entre los requisitos de un tipo; sin requisitos, vale entero. */
+function shareOfMet(
+  results: readonly RequirementResult[],
+  kind: Requirement['kind'],
+  weight: number,
+): number {
+  const delTipo = results.filter((result) => result.kind === kind);
+  if (delTipo.length === 0) return weight;
+  return (weight * delTipo.filter((result) => result.met).length) / delTipo.length;
+}
+
+/** Calcula la puntuación de una evaluación. Pura: el tiempo entra como parámetro. */
+export function calculateScore(
+  evaluation: EvaluationResult,
+  elapsedMs: number,
+  difficulty: Difficulty,
+  config: ScoringConfig = scoringConfig,
+): ScoreResult {
+  const { weights } = config;
+  const penalizadas = evaluation.unnecessaryCards.length + evaluation.rejectedPlacements.length;
+  const trigger = shareOfMet(evaluation.requirements, 'trigger', weights.trigger);
+  const actions = Math.max(
+    0,
+    shareOfMet(evaluation.requirements, 'action', weights.actions) -
+      penalizadas * config.unnecessaryCardPenalty,
+  );
+  const order = shareOfMet(evaluation.requirements, 'order', weights.order);
+
+  const maximoPrecision = weights.trigger + weights.actions + weights.order;
+  const puntosPrecision = trigger + actions + order;
+  const precision = maximoPrecision > 0 ? puntosPrecision / maximoPrecision : 1;
+  const factor = timeFactor(elapsedMs, config.targetTimeMs[difficulty], config.decayEndMultiplier);
+
+  // Precisión sobre velocidad: una solución incorrecta queda por debajo de la peor correcta.
+  const rapidezSinTope = weights.speed * precision * factor;
+  const tope = maximoPrecision - config.incorrectSolutionMargin - puntosPrecision;
+  const speed = evaluation.isCorrect ? rapidezSinTope : Math.max(0, Math.min(rapidezSinTope, tope));
+
+  return {
+    total: puntosPrecision + speed,
+    breakdown: { trigger, actions, order, speed },
+    precision,
+    timeFactor: factor,
+  };
+}
