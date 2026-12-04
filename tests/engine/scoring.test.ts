@@ -23,6 +23,7 @@ function evaluacion(
       kind,
       description: '',
       met: met[i] ?? false,
+      slotIds: [],
     })),
     acceptedPlacements: {},
     rejectedPlacements: [],
@@ -113,6 +114,17 @@ describe('reparto de puntos', () => {
     expect(calculateScore(evaluacion([true, false], kinds, 3), 0, 'easy').breakdown.actions).toBe(
       0,
     );
+  });
+
+  it('expone penalty y cartasInnecesarias; penalty nunca supera los puntos de acciones', () => {
+    const kinds: Kind[] = ['action', 'action'];
+    const una = calculateScore(evaluacion([true, false], kinds, 1), 0, 'easy');
+    expect(una).toMatchObject({ penalty: 10, cartasInnecesarias: 1 });
+    // 3 × 10 = 30, pero solo había 20 puntos de acciones: se restan 20.
+    const tres = calculateScore(evaluacion([true, false], kinds, 3), 0, 'easy');
+    expect(tres).toMatchObject({ penalty: 20, cartasInnecesarias: 3 });
+    const ninguna = calculateScore(evaluacion([true, true], kinds), 0, 'easy');
+    expect(ninguna).toMatchObject({ penalty: 0, cartasInnecesarias: 0 });
   });
 
   it('usa los tiempos objetivo de cada dificultad', () => {

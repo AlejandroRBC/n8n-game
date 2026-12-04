@@ -21,7 +21,7 @@ function ResultsScreen() {
 
   const { evaluation, score, errors, elapsedMs } = resultado;
   const resumen = resumirPuntuacion(score, evaluation);
-  const erroresDelTablero = agruparErrores(errors, desafio, evaluation);
+  const erroresDelTablero = agruparErrores(errors);
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-6">
@@ -50,7 +50,6 @@ function ResultsScreen() {
       <ErrorList
         errores={errors}
         desafio={desafio}
-        evaluacion={evaluation}
         sinCartas={Object.keys(colocaciones).length === 0}
       />
       <WorkflowComparison

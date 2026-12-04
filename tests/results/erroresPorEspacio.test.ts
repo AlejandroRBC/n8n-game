@@ -13,7 +13,7 @@ import type { Placements } from '../../src/types/board.ts';
 function agrupar(colocaciones: Placements) {
   const evaluacion = validateSolution(desafio, colocaciones, cardsById);
   const errores = buildErrors(evaluacion, cardsById);
-  return { evaluacion, errores, grupos: agruparErrores(errores, desafio, evaluacion) };
+  return { evaluacion, errores, grupos: agruparErrores(errores) };
 }
 
 const espaciosCon = (grupos: ReturnType<typeof agrupar>['grupos']) => [...grupos.porEspacio.keys()];
@@ -44,10 +44,14 @@ describe('agruparErrores', () => {
       'slot-email': 'action-query-api',
     });
     expect(grupos.sobrantes.map((e) => e.cardId)).toEqual(['action-query-api']);
-    const enEspacio = grupos.porEspacio.get('slot-email')?.map((e) => e.kind);
-    expect(enEspacio).toEqual(['requirement', 'unnecessary-card']);
-    // El orden sin sus cartas no tiene espacio propio.
-    expect(grupos.generales.map((e) => e.requirementId)).toEqual(['req-order-save-before-email']);
+    // Falta el correo, el orden no se puede comprobar y sobra la API: todo apunta al paso 3.
+    const enEspacio = grupos.porEspacio.get('slot-email')?.map((e) => e.requirementId ?? e.kind);
+    expect(enEspacio).toEqual([
+      'req-send-email',
+      'req-order-save-before-email',
+      'unnecessary-card',
+    ]);
+    expect(grupos.generales).toEqual([]);
   });
 
   it('un orden invertido marca los dos espacios del jugador implicados', () => {
@@ -63,13 +67,21 @@ describe('agruparErrores', () => {
   it('una solución vacía marca cada espacio de la referencia', () => {
     const { grupos } = agrupar({});
     expect(espaciosCon(grupos).sort()).toEqual(['slot-email', 'slot-save', 'slot-trigger']);
-    expect(grupos.generales).toHaveLength(1);
+    expect(grupos.generales).toEqual([]);
   });
 
-  it('un error con slotId se asigna directamente a ese espacio', () => {
-    const { evaluacion } = agrupar(desafio.referenceSolution);
-    const error = { kind: 'duplicated-card' as const, message: 'x', slotId: 'slot-save' };
-    expect(espaciosDelError(error, desafio, evaluacion)).toEqual(['slot-save']);
+  it('usa slotId en los errores de carta, slotIds en los de requisito y nada si no hay', () => {
+    const deCarta = { kind: 'duplicated-card' as const, message: 'x', slotId: 'slot-save' };
+    expect(espaciosDelError(deCarta)).toEqual(['slot-save']);
+    const deRequisito = { kind: 'requirement' as const, message: 'x', slotIds: ['a', 'b'] };
+    expect(espaciosDelError(deRequisito)).toEqual(['a', 'b']);
+    expect(espaciosDelError({ kind: 'requirement', message: 'x', slotIds: [] })).toEqual([]);
+    expect(espaciosDelError({ kind: 'unknown-card', message: 'x' })).toEqual([]);
+  });
+
+  it('un error sin espacios va a generales', () => {
+    const general = { kind: 'requirement' as const, message: 'x', slotIds: [] };
+    expect(agruparErrores([general])).toMatchObject({ generales: [general], sobrantes: [] });
   });
 });
 

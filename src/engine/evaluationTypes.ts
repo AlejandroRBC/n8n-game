@@ -34,6 +34,15 @@ export interface RequirementResult {
   failureReason?: FailureReason;
   /** Mensaje explicado del requisito; solo si `met` es `false`. */
   failureMessage?: string;
+  /**
+   * Espacios relacionados con el requisito, en el orden del tablero:
+   * - Cumplido: espacios del jugador con las cartas que lo cumplen.
+   * - Contenido no cumplido: espacios donde la solución de referencia pone una carta aceptada.
+   * - Orden incorrecto: espacios del jugador con las cartas cuyo orden falla.
+   * - Orden no comprobable: espacios de referencia de las cartas que faltan.
+   * Solo informativo (para señalar el tablero): no interviene en la evaluación.
+   */
+  slotIds: string[];
 }
 
 /** Colocación que el motor no acepta y que, por tanto, no cuenta para ningún requisito. */

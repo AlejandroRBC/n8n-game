@@ -16,6 +16,8 @@ export interface ExplainedError {
   message: string;
   /** Solo en errores de requisito. */
   requirementId?: string;
+  /** Solo en errores de requisito: espacios relacionados (ver `RequirementResult.slotIds`). */
+  slotIds?: string[];
   /** Solo en errores asociados a una carta colocada. */
   slotId?: string;
   cardId?: string;
@@ -84,7 +86,9 @@ function requirementError(result: RequirementResult): ExplainedError[] {
     result.failureReason === 'missing-order-cards'
       ? MENSAJES.ordenSinCartas(result.description)
       : (result.failureMessage ?? result.description);
-  return [{ kind: 'requirement', message, requirementId: result.requirementId }];
+  return [
+    { kind: 'requirement', message, requirementId: result.requirementId, slotIds: result.slotIds },
+  ];
 }
 
 function rejectedError(

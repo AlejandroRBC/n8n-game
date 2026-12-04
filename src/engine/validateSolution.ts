@@ -92,7 +92,40 @@ function evaluateOrder(
   return ordenado ? null : 'wrong-order';
 }
 
+/**
+ * Espacios donde la solución de referencia pone alguna de `cardIds`, en el orden del tablero.
+ * Solo sirve para señalar dónde se esperaba una carta: la evaluación nunca usa la referencia.
+ */
+function espaciosDeReferencia(challenge: Challenge, cardIds: readonly string[]): string[] {
+  return challenge.slots
+    .filter((slot) => cardIds.includes(challenge.referenceSolution[slot.id] ?? ''))
+    .map((slot) => slot.id);
+}
+
+/** Espacios relacionados con un requisito evaluado (ver `RequirementResult.slotIds`). */
+function espaciosDelRequisito(
+  challenge: Challenge,
+  requirement: Requirement,
+  placements: Placements,
+  failureReason: FailureReason | null,
+): string[] {
+  if (requirement.kind !== 'order') {
+    return failureReason === null
+      ? slotsHolding(placements, requirement.acceptedCardIds)
+      : espaciosDeReferencia(challenge, requirement.acceptedCardIds);
+  }
+  const { beforeCardIds, afterCardIds } = requirement;
+  if (failureReason !== 'missing-order-cards') {
+    return slotsHolding(placements, [...beforeCardIds, ...afterCardIds]);
+  }
+  const ausentes = [beforeCardIds, afterCardIds]
+    .filter((ids) => slotsHolding(placements, ids).length === 0)
+    .flat();
+  return espaciosDeReferencia(challenge, ausentes);
+}
+
 function evaluateRequirement(
+  challenge: Challenge,
   requirement: Requirement,
   placements: Placements,
   reachability: Reachability,
@@ -105,6 +138,7 @@ function evaluateRequirement(
     requirementId: requirement.id,
     kind: requirement.kind,
     description: requirement.description,
+    slotIds: espaciosDelRequisito(challenge, requirement, placements, failureReason),
   };
   if (failureReason === null) return { ...base, met: true };
   return { ...base, met: false, failureReason, failureMessage: requirement.failureMessage };
@@ -123,7 +157,7 @@ export function validateSolution(
   const { accepted, rejected } = sanitizePlacements(challenge, solution, cardsById);
   const reachability = buildReachability(challenge.slots);
   const requirements = challenge.evaluation.requirements.map((requirement) =>
-    evaluateRequirement(requirement, accepted, reachability),
+    evaluateRequirement(challenge, requirement, accepted, reachability),
   );
   const unnecessaryCards = findUnnecessaryCards(challenge, accepted, cardsById);
   const isCorrect =

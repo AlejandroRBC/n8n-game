@@ -26,16 +26,9 @@ const CRITERIOS: readonly Criterio[] = ['trigger', 'actions', 'order', 'speed'];
 const EPSILON = 1e-9;
 
 /**
- * Puntos de acciones antes de la penalización. El motor no los expone, así que se
- * reconstruyen con la misma regla: el peso repartido entre los requisitos de acción.
+ * Datos del desglose de la pantalla de resultados, leídos del motor (incluida la
+ * penalización). No redondea: eso lo hace la vista.
  */
-function accionesSinPenalizar(evaluacion: EvaluationResult, config: ScoringConfig): number {
-  const deAccion = evaluacion.requirements.filter((r) => r.kind === 'action');
-  if (deAccion.length === 0) return config.weights.actions;
-  return (config.weights.actions * deAccion.filter((r) => r.met).length) / deAccion.length;
-}
-
-/** Datos del desglose de la pantalla de resultados. No redondea: eso lo hace la vista. */
 export function resumirPuntuacion(
   puntuacion: ScoreResult,
   evaluacion: EvaluationResult,
@@ -46,13 +39,12 @@ export function resumirPuntuacion(
     puntos: puntuacion.breakdown[criterio],
     maximo: config.weights[criterio],
   }));
-  const cartas = evaluacion.unnecessaryCards.length + evaluacion.rejectedPlacements.length;
-  const restados = accionesSinPenalizar(evaluacion, config) - puntuacion.breakdown.actions;
+  const { penalty, cartasInnecesarias } = puntuacion;
   return {
     filas,
     total: puntuacion.total,
     maximo: filas.reduce((suma, fila) => suma + fila.maximo, 0),
-    penalizacion: cartas > 0 && restados > EPSILON ? { puntos: restados, cartas } : null,
+    penalizacion: penalty > EPSILON ? { puntos: penalty, cartas: cartasInnecesarias } : null,
     requisitosCumplidos: evaluacion.requirements.filter((r) => r.met).length,
     requisitosTotales: evaluacion.requirements.length,
   };

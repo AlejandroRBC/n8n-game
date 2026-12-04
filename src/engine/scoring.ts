@@ -17,6 +17,13 @@ export interface ScoreResult {
   precision: number;
   /** Factor 0..1 aplicado a la rapidez según el tiempo empleado. */
   timeFactor: number;
+  /**
+   * Puntos restados de "acciones": `unnecessaryCardPenalty × cartasInnecesarias`, limitado
+   * para que acciones no baje de 0. Ya está descontado en `breakdown.actions`. 0 si no hay.
+   */
+  penalty: number;
+  /** Cartas penalizadas: innecesarias más colocaciones rechazadas (repetidas, incompatibles…). */
+  cartasInnecesarias: number;
 }
 
 /**
@@ -79,11 +86,8 @@ export function calculateScore(
   const { weights } = config;
   const penalizadas = evaluation.unnecessaryCards.length + evaluation.rejectedPlacements.length;
   const trigger = shareOfMet(evaluation.requirements, 'trigger', weights.trigger);
-  const actions = Math.max(
-    0,
-    shareOfMet(evaluation.requirements, 'action', weights.actions) -
-      penalizadas * config.unnecessaryCardPenalty,
-  );
+  const accionesSinPenalizar = shareOfMet(evaluation.requirements, 'action', weights.actions);
+  const actions = Math.max(0, accionesSinPenalizar - penalizadas * config.unnecessaryCardPenalty);
   const order = shareOfMet(evaluation.requirements, 'order', weights.order);
 
   const maximoPrecision = minimumCorrectScore(config);
@@ -100,5 +104,7 @@ export function calculateScore(
     breakdown: { trigger, actions, order, speed },
     precision,
     timeFactor: factor,
+    penalty: accionesSinPenalizar - actions,
+    cartasInnecesarias: penalizadas,
   };
 }

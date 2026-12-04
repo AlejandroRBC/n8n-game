@@ -1,6 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
 import type { ExplainedError } from '../../engine/errors.ts';
-import type { EvaluationResult } from '../../engine/evaluationTypes.ts';
 import type { Challenge } from '../../types/challenge.ts';
 import { TEXTOS } from '../ui/textos.ts';
 import { espaciosDelError, nombreDelEspacio } from './erroresPorEspacio.ts';
@@ -9,12 +8,11 @@ import { TEXTOS_RESULTADOS } from './textosResultados.ts';
 interface Props {
   errores: readonly ExplainedError[];
   desafio: Challenge;
-  evaluacion: EvaluationResult;
   sinCartas: boolean;
 }
 
 /** Errores explicados del motor, con el espacio al que se refieren cuando aplica. */
-function ErrorList({ errores, desafio, evaluacion, sinCartas }: Props) {
+function ErrorList({ errores, desafio, sinCartas }: Props) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-6 shadow-sm">
       <h2 className="text-xl font-semibold">{TEXTOS.errores}</h2>
@@ -24,7 +22,7 @@ function ErrorList({ errores, desafio, evaluacion, sinCartas }: Props) {
       ) : (
         <ul className="flex flex-col gap-2">
           {errores.map((error, indice) => {
-            const espacios = espaciosDelError(error, desafio, evaluacion);
+            const espacios = espaciosDelError(error);
             return (
               <li
                 key={`${error.kind}-${error.requirementId ?? error.slotId ?? indice}`}
